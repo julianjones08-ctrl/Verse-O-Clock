@@ -1,10 +1,12 @@
-# Verse O’ Clock — XIAO ESP32‑C3 + 7.5" e‑Paper Bible Clock
+# Verse O’ Clock — e‑Paper Bible Verse Clock (ESP32)
 
 [![Build](https://github.com/kingbutter/Verse-O-Clock/actions/workflows/build-release.yml/badge.svg)](https://github.com/kingbutter/Verse-O-Clock/actions/workflows/build-release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/kingbutter/Verse-O-Clock?label=release)](https://github.com/kingbutter/Verse-O-Clock/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A beautiful, ultra‑low‑power Bible verse display that shows **real KJV verses** matching the current time (e.g., John 3:16 at 03:16). Features captive Wi‑Fi/timezone setup, NTP auto‑sync, deep sleep for months on battery, and full offline Bible storage.
+A beautiful, ultra‑low‑power Bible verse display that shows **real KJV verses** matching the current time (e.g., John 3:16 at 03:16). Features captive Wi‑Fi/timezone setup, NTP auto‑sync, over‑the‑air updates from GitHub Releases, and full offline Bible storage.
+
+Runs on the **Seeed XIAO 7.5″ ePaper Panel (ESP32‑C3)** and the **Seeed reTerminal E1001 / E1002 (ESP32‑S3)**.
 
 ---
 
@@ -14,34 +16,27 @@ A beautiful, ultra‑low‑power Bible verse display that shows **real KJV verse
 - **Famous Overrides** – Iconic verses at special times (John 3:16, Jeremiah 29:11, etc.)
 - **Captive Portal Setup** – First boot opens a setup Wi‑Fi AP for SSID, password, timezone, and preferences
 - **Accurate Timekeeping** – NTP sync on startup with periodic drift correction
-- **e‑Paper Optimized** – 7.5" 800×480 B&W display, refreshes only when needed
-- **Ultra‑Low Power** – Deep sleep between minute ticks (months of battery life)
-- **Offline Bible** – Entire KJV stored locally using compressed binary files
-- **Reset Mode** – Hold BOOT on power‑up to clear saved settings
+- **e‑Paper Optimized** – 800×480 displays, refreshes only when needed
+- **OTA Updates** – Device‑driven firmware updates from GitHub Releases, safe to run from a phone
+- **Offline Bible** – Entire KJV stored locally in LittleFS using compressed binary files; downloaded automatically on first Wi‑Fi connect
+- **Offline Mode** – Run with a manually set clock and no Wi‑Fi at all
 
 ---
 
-## Hardware Requirements
+## Supported Devices
 
-- **MCU**: Seeed Studio XIAO ESP32‑C3
-- **Display**: 7.5" e‑Paper (Waveshare / Seeed, 800×480, B&W)
-- **Power**: USB‑C (dev) or 3.7 V LiPo (150 mAh+)
+| Device | `DEVICE_ID` | MCU | Display | Flash | Status |
+| --- | --- | --- | --- | --- | --- |
+| [Seeed XIAO 7.5″ ePaper Panel](https://www.seeedstudio.com/XIAO-7-5-ePaper-Panel-p-6416.html) | `xiao_esp32c3_7p5` | ESP32‑C3 | 7.5″ B&W (GDEY075T7) | 4 MB | ✅ Supported — original reference device |
+| [Seeed reTerminal E1001](https://wiki.seeedstudio.com/getting_started_with_reterminal_e1001/) | `reterminal_e1001` | ESP32‑S3R8 | 7.5″ B&W (GDEY075T7) | 8 MB used | ✅ Supported — OTA verified on hardware |
+| Seeed reTerminal E1002 | `reterminal_e1002` | ESP32‑S3R8 | 7.3″ Spectra 6 color (GDEP073E01) | 8 MB used | 🧪 Builds in CI; not yet tested on hardware |
 
-### Recommended All‑in‑One Panel (Used for This Project)
+All devices are all‑in‑one units: **no wiring required**.
 
-This project was developed and tested using the **Seeed Studio XIAO 7.5" ePaper Panel**, which integrates the XIAO ESP32‑C3 directly onto a 7.5" 800×480 black‑and‑white e‑paper display.
+> 💡 **Want to add your device?** See [Contributing](#contributing). New devices are very welcome.
 
-- **Product**: Seeed Studio XIAO 7.5" ePaper Panel  
-- **Resolution**: 800×480 (B&W)  
-- **Controller**: ESP32‑C3 (onboard)  
-- **Power**: USB‑C or LiPo  
-- **Mounting**: Designed as a single, clean unit (no wiring required)
-
-Product page: https://www.seeedstudio.com/XIAO-7-5-ePaper-Panel-p-6416.html
-
-> If you use this panel, **no external wiring or shields are required** — just flash the firmware and upload LittleFS data.
-
-### Wiring (SPI)
+<details>
+<summary>Wiring for a bare XIAO ESP32‑C3 + separate 7.5″ panel (SPI)</summary>
 
 | e‑Paper | XIAO GPIO |
 | ------- | --------- |
@@ -54,103 +49,25 @@ Product page: https://www.seeedstudio.com/XIAO-7-5-ePaper-Panel-p-6416.html
 | CLK     | 8         |
 | DIN     | 6         |
 
-> If using a Seeed e‑Paper shield or the integrated Seeed panel above, no wiring is required.
+</details>
 
 ---
 
-## Supported Devices
+## Quick Start: Flash a Release (no toolchain needed)
 
-| Device                                                                                        | MCU      | Display           | Resolution | Status      | Notes                                                          |
-| --------------------------------------------------------------------------------------------- | -------- | ----------------- | ---------- | ----------- | -------------------------------------------------------------- |
-| [Seeed XIAO 7.5″ ePaper Panel](https://www.seeedstudio.com/XIAO-7-5-ePaper-Panel-p-6416.html) | ESP32‑C3 | 7.5″ ePaper (B&W) | 800×480    | ✅ Supported | All‑in‑one panel; no wiring required; primary reference device |
+Every release publishes a ready‑to‑flash image per device: `<DEVICE_ID>_full_flash.bin`.
 
-> 💡 **Want to add your device?** Check out the [Contributing](#contributing) section below — new devices are very welcome.
+1. Download `<DEVICE_ID>_full_flash.bin` from the [latest release](https://github.com/kingbutter/Verse-O-Clock/releases/latest).
+2. Plug the device in over USB‑C (reTerminal: power switch **ON**).
+3. Open the [Espressif web flasher](https://espressif.github.io/esptool-js/) in Chrome or Edge, click **Connect**, and pick the serial port.
+4. Click **Erase Flash** and wait for it to finish.
+5. Add the `.bin` file at address **`0x0`**.
+   > ⚠️ The tool defaults to `0x1000`. That's the address for the original ESP32 only. **The ESP32‑C3 and ESP32‑S3 need `0x0`.** Flashing at `0x1000` leaves the old bootloader in place and the device crash‑loops.
+6. Click **Program**, then **power‑cycle** the device (S3 boards can stay in download mode until power is removed).
 
----
+Then follow [First Boot & Setup](#first-boot--setup). The verse data downloads automatically the first time the device joins Wi‑Fi.
 
-## Software Prerequisites
-
-- Arduino IDE **v2.x** recommended
-- ESP32 board package (Arduino Boards Manager URL):
-  ```
-  https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
-  ```
-
-### Required Libraries (Arduino Library Manager)
-
-- `GxEPD2` (Jean‑Marc Zingg)
-- `WiFiManager`
-- `ArduinoJson`
-- `HTTPClient` (ESP32 core)
-- `LittleFS` (ESP32 core)
-
----
-
-## Repository Layout
-
-```
-Verse-O-Clock/
-├─ devices/
-│  └─ xiao_esp32c3_7p5/
-│     ├─ xiao_esp32c3_7p5.ino
-│     ├─ data/                 # generated verse binaries (not committed)
-│     ├─ partitions.csv
-│     ├─ verseoclock_ota.h
-│     └─ verseoclock_version.h
-├─ helpers/
-│  ├─ build_verses_unishox.py
-│  └─ gen_ota_manifest.py
-└─ README.md
-```
-
----
-
-## Building Verse Data (Required)
-
-The Bible text is **not stored directly in the sketch**. It is generated and compressed ahead of time.
-
-From the repo root:
-
-```bash
-python helpers/build_verses_unishox.py
-```
-
-This generates:
-
-- `devices/<device>/data/*.bin` (verse tables)
-- `devices/<device>/summary.*` (build report)
-
-> These files are intentionally `.gitignore`d and must be generated locally.
-
----
-
-## Uploading Data to the Device (LittleFS)
-
-Before flashing firmware, the binary verse data must be uploaded.
-
-1. In Arduino IDE:
-   - **Tools → Board** → `XIAO_ESP32C3`
-   - **Tools → Partition Scheme** → your **4MB + LittleFS** option (matches the device folder)
-
-2. Install the **ESP32 Sketch Data Upload** plugin (if not already installed)
-
-3. Upload data:
-   - **Tools → ESP32 Sketch Data Upload**
-
-You should see `LittleFS OK` in the Serial Monitor.
-
----
-
-## Flashing Firmware (Arduino IDE)
-
-1. Open: `devices/xiao_esp32c3_7p5/xiao_esp32c3_7p5.ino`
-2. Select:
-   - **Board**: `XIAO_ESP32C3`
-   - **Port**: your USB device
-   - **CPU Frequency**: 160 MHz
-   - **Flash Size**: 4MB
-3. Upload (`Ctrl/Cmd + U`)
-4. Open Serial Monitor @ **115200 baud**
+If the device won't connect to the flasher, hold **BOOT** while plugging in USB, then try again.
 
 ---
 
@@ -162,65 +79,184 @@ You should see `LittleFS OK` in the Serial Monitor.
 4. Configure:
    - Wi‑Fi
    - Timezone
+   - Location (for weather)
    - Units (°F / °C)
    - Clock format
-5. Save → device reboots and syncs time
+5. Save → device reboots, syncs time, and downloads verse data if it's missing
+
+Once connected to your network, the settings page is at the device's IP address (shown on the setup page and in the serial log).
 
 ---
 
 ## OTA Updates (HTTP / GitHub Releases)
 
-Verse O’Clock supports **HTTP OTA firmware updates** by downloading release assets from GitHub (no API token required).
+Verse O’Clock updates itself from GitHub Releases. No API token or update server is required.
 
 How it works:
 
-- CI publishes a per‑device manifest: `releases/latest/download/<DEVICE_ID>_ota.json`
-- The device fetches the manifest, compares versions, and streams `*_firmware.bin` into the OTA partition.
-
-### Enabling OTA in firmware
-
-1. Set your version in `devices/<device>/verseoclock_version.h`:
-
-```cpp
-#define DEVICE_ID  "xiao_esp32c3_7p5"
-#define FW_VERSION "v25.12.0"
-```
-
-2. Build + flash like normal.
+- The device queries `releases/latest` on this repo and looks for the asset `<DEVICE_ID>_firmware.bin`.
+- If the release tag differs from the running `FW_VERSION`, it streams that file into the spare OTA app slot, verifies it, switches slots, and reboots.
+- The update is **device‑driven**: the browser only polls `/ota_status`, so a phone can lock, sleep, or lose Wi‑Fi mid‑update without breaking anything.
+- If an update fails, the device keeps running the current firmware.
 
 ### Triggering an update
 
-- While connected to Wi‑Fi, open the device config page and click **Check for firmware update**.
-- If an update is available, the device will download it and reboot.
+1. Open the device's settings page.
+2. In the **Firmware** section, click **Check for update**.
+3. If an update is available, click **Apply update**. The device downloads it, reboots, and the page settles on **Up to date (vX.Y.Z)**.
+
+Wi‑Fi settings, timezone, and verse data are preserved. Only the firmware is replaced.
+
+> OTA is disabled while **Offline mode** is enabled.
+
+---
+
+## Building From Source (Arduino IDE)
+
+### Software Prerequisites
+
+- Arduino IDE **v2.x**
+- ESP32 board package **3.3.9** (the version CI is pinned to) via Boards Manager URL:
+  ```
+  https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+  ```
+
+### Required Libraries
+
+- `GxEPD2` (Jean‑Marc Zingg)
+- `Adafruit GFX Library`
+- `WiFiManager` (tzapu)
+- `Unishox` — install from [siara-cc/Unishox_Arduino_lib](https://github.com/siara-cc/Unishox_Arduino_lib) (Sketch → Include Library → Add .ZIP Library)
+- `HTTPClient`, `LittleFS`, `Update` (included with the ESP32 core)
+
+### Board Settings
+
+Open `devices/<DEVICE_ID>/<DEVICE_ID>.ino`. The sketch folder's `partitions.csv` overrides the IDE's partition menu automatically.
+
+| Setting | XIAO ESP32‑C3 panel | reTerminal E1001 / E1002 |
+| --- | --- | --- |
+| **Board** | `XIAO_ESP32C3` | `XIAO_ESP32S3` |
+| **Flash Size** | 4MB | 8MB |
+| **Flash Mode** | default | QIO 80MHz |
+| **PSRAM** | n/a | **OPI PSRAM** |
+| **Partition Scheme** | any (sketch `partitions.csv` wins) | any (sketch `partitions.csv` wins) |
+
+> ⚠️ **reTerminal:** PSRAM must be **OPI PSRAM**. The ESP32‑S3R8 has octal PSRAM built in, and Seeed's Arduino guide calls for this setting.
+
+Select the port and **Upload** (`Ctrl/Cmd + U`). Open the Serial Monitor at **115200 baud** to watch it boot.
+
+### Verse Data (optional)
+
+You don't need to build or upload verse data by hand. If `/toc.bin`, `/entries.bin`, or `/texts.bin` are missing from LittleFS, the device downloads them from [Verse-O-Clock-Content](https://github.com/kingbutter/Verse-O-Clock-Content) after it joins Wi‑Fi.
+
+To pre‑load data (for example, a device that will run in Offline mode), generate it and upload it as LittleFS:
+
+```bash
+cd devices/<DEVICE_ID>
+pip install -r ../../helpers/requirements.txt
+python ../../helpers/build_verses_unishox.py   # writes data/*.bin
+```
+
+Then use the **ESP32 LittleFS Data Upload** plugin, or flash the `<DEVICE_ID>_littlefs.bin` release asset at the `littlefs` offset in the [Flash Layout](#flash-layout) table (`0x310000` on the XIAO, `0x610000` on the reTerminal).
+
+---
+
+## Flash Layout
+
+Each device folder ships its own `partitions.csv` with two OTA app slots plus LittleFS:
+
+| Partition | XIAO ESP32‑C3 (4 MB) | reTerminal (8 MB) |
+| --- | --- | --- |
+| `nvs` | `0x9000` · 20 KB | `0x9000` · 20 KB |
+| `otadata` | `0xE000` · 8 KB | `0xE000` · 8 KB |
+| `app0` (ota_0) | `0x10000` · 1.5 MB | `0x10000` · 3 MB |
+| `app1` (ota_1) | `0x190000` · 1.5 MB | `0x310000` · 3 MB |
+| `littlefs` | `0x310000` · 896 KB | `0x610000` · 1.9 MB |
+| `coredump` | `0x3F0000` · 64 KB | `0x7F0000` · 64 KB |
+
+---
+
+## Repository Layout
+
+```
+Verse-O-Clock/
+├─ common/
+│  ├─ voc_shared.ino          # all app logic (display, Wi-Fi, web UI, OTA)
+│  ├─ voc_shared.h
+│  └─ qrcodegen.c / .h
+├─ devices/
+│  ├─ xiao_esp32c3_7p5/
+│  ├─ reterminal_e1001/
+│  └─ reterminal_e1002/
+│     ├─ <DEVICE_ID>.ino       # pins, display driver, vocDeviceBegin()
+│     ├─ partitions.csv
+│     └─ verseoclock_version.h # DEVICE_ID + FW_VERSION
+├─ helpers/
+│  ├─ build_verses_unishox.py
+│  └─ gen_ota_manifest.py
+├─ releases/                   # release notes, one file per tag (required by CI)
+├─ devices.json                # build matrix: board, options, partitions, driver
+└─ .github/workflows/build-release.yml
+```
+
+Each device sketch is a thin stub: it defines its pins and display object, implements `vocDeviceBegin()`, and then includes `common/voc_shared.ino`.
+
+---
+
+## Releasing
+
+CI builds every device in `devices.json` on each `v*` tag.
+
+1. Add release notes at `releases/vX.Y.Z.md`. The first line becomes the release title. **CI fails without this file.**
+2. Commit, then tag and push:
+   ```bash
+   git tag vX.Y.Z && git push origin vX.Y.Z
+   ```
+3. CI attaches three files per device:
+
+   | Asset | Purpose |
+   | --- | --- |
+   | `<DEVICE_ID>_firmware.bin` | OTA app image. The device fetches this by name |
+   | `<DEVICE_ID>_full_flash.bin` | USB image (bootloader + partitions + app), flash at `0x0` |
+   | `<DEVICE_ID>_littlefs.bin` | Pre-built verse data, for Offline mode or no-Wi-Fi setups |
+
+   Verse content is published separately to [Verse-O-Clock-Content](https://github.com/kingbutter/Verse-O-Clock-Content), which devices download from. Manual (non-tag) workflow runs still upload the full `dist/` as a build artifact for debugging.
+
+Release builds set `FW_VERSION` from the tag. Local builds report `dev`, so any real release shows as an available update.
 
 ---
 
 ## Troubleshooting
 
-- **Black Screen** → verify partition scheme + data upload
-- **LittleFS FAIL** → wrong flash layout selected
-- **Wrong Time** → check timezone string
-- **Wi‑Fi Issues** → hold BOOT on power‑up to reset
+- **Boot loop / `Guru Meditation` right after flashing** → you probably flashed at `0x1000`. Erase and flash `_full_flash.bin` at **`0x0`**.
+- **reTerminal boot loop after building it yourself** → set **PSRAM: OPI PSRAM** and **Flash Size: 8MB**.
+- **No `VerseOClock` Wi‑Fi after flashing** → power‑cycle the device; S3 boards can stay in download mode until power is removed.
+- **OTA: "asset not found"** → the latest release has no `<DEVICE_ID>_firmware.bin`. Check the Actions run for that tag.
+- **Black screen / no verses** → the device needs Wi‑Fi once to download verse data (or pre‑load LittleFS).
+- **LittleFS FAIL** → wrong flash layout; reflash `_full_flash.bin`.
+- **Wrong time** → check the timezone selection.
 
 ---
 
 ## Contributing
 
-Contributions are **very welcome** 🙌 — we’d love to see Verse O’Clock running on more devices.
+Contributions are **very welcome** 🙌. We'd love to see Verse O’Clock running on more devices.
 
 - Other ESP32 variants (ESP32‑S3, ESP32‑C6, etc.)
 - Different e‑Paper sizes/vendors
-- Layout improvements, power optimizations, and battery-first changes
+- Layout improvements, power optimizations, and battery‑first changes
 - Additional Bible translations or verse selection strategies
 
-### Adding a New Device (high level)
+### Adding a New Device
 
-1. Copy an existing device folder under `devices/`
-2. Adjust pin mappings, display driver, and partitions as needed
-3. Add a new entry to `devices.json`
-4. Verify the build locally (Arduino IDE or CI)
+1. Copy an existing folder under `devices/` and rename the folder and `.ino` to your new `DEVICE_ID`.
+2. Set `DEVICE_ID` in `verseoclock_version.h`. **OTA uses this to pick the firmware asset**, so it must be unique.
+3. Adjust pins, the display driver, and `vocDeviceBegin()`.
+4. Provide a `partitions.csv` with **two OTA app slots** (`ota_0`, `ota_1`) and a `littlefs` partition sized for your flash.
+5. Add an entry to `devices.json`: `board`, any `board_options` (e.g. `{"PSRAM": "opi"}`), `partition_scheme`, and the display `driver_class`.
+6. Push a branch and run the workflow manually (**Actions → Build & Release → Run workflow**) to confirm it builds.
 
-If you’re unsure where to start, open an issue — we’re happy to help.
+If you're unsure where to start, open an issue and we'll help.
 
 ---
 

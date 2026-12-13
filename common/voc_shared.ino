@@ -1043,14 +1043,19 @@ static void handleRoot() {
           "@media (prefers-color-scheme: dark){:root{--bg:#0b0f14;--fg:#e5e7eb;--muted:#9ca3af;--card:#111827;--border:#374151;--btnbg:#e5e7eb;--btnfg:#111827;}}"
           "[data-theme='light']{--bg:#ffffff;--fg:#111827;--muted:#555;--card:#f4f4f5;--border:#d4d4d8;--btnbg:#111827;--btnfg:#ffffff;}"
           "[data-theme='dark']{--bg:#0b0f14;--fg:#e5e7eb;--muted:#9ca3af;--card:#111827;--border:#374151;--btnbg:#e5e7eb;--btnfg:#111827;}"
+          "*,*::before,*::after{box-sizing:border-box;}"
           "body{background:var(--bg);color:var(--fg);font-family:Arial;max-width:720px;margin:20px;}"
           ".topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;}"
           ".themebtn,.smallbtn,.savebtn{padding:10px 12px;border-radius:12px;border:none;background:var(--btnbg);color:var(--btnfg);cursor:pointer;}"
           "label{display:block;margin-top:12px;margin-bottom:6px;}"
           "input,select{width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--fg);}"
+          "input[type=checkbox]{width:auto;flex:0 0 auto;margin:0;padding:0;}"
+          ".card{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);}"
+          ".btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}"
           ".row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}"
           ".row>*{flex:1;min-width:160px;}"
           ".hint{font-size:12px;color:var(--muted);margin-top:6px;}"
+          ".muted{color:var(--muted);}"
           "button.savebtn{width:100%;margin-top:14px;}"
           ".pill{display:inline-block;padding:2px 8px;border:1px solid var(--border);border-radius:999px;font-size:12px;margin-right:6px;}</style>"));
 
@@ -1277,24 +1282,6 @@ static void handleRoot() {
                   F("<input type='checkbox' name='clk24' value='1'>"));
   sendY(F(" 24-hour time</label>"));
 
-#if ENABLE_HTTP_OTA
-  // Firmware OTA (GitHub Releases). Kept separate from checkbox markup to avoid F() macro issues.
-  sendY(F("<div style='margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);'>"));
-  sendY(F("<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'>"));
-  sendY(F("<div><b>Firmware Update (OTA)</b><div class='hint'>Pulls the latest release from GitHub.</div></div>"));
-  sendY(F("<div>"));
-  sendYS(String("<span class='pill'>DEVICE_ID: ") + DEVICE_ID + "</span> ");
-  sendYS(String("<span class='pill'>FW: ") + FW_VERSION + "</span>");
-  sendY(F("<span id='otaPill' class='pill'>OTA: not checked</span>"));
-  sendY(F("</div></div>"));
-  sendY(F("<div style='margin-top:8px;'>"));
-  sendY(F("<button type='button' class='smallbtn' onclick='otaCheck()'>Check for update</button>"));
-  sendY(F(" "));
-  sendY(F("<button id='otaApplyBtn' type='button' class='smallbtn' onclick='otaApply()' disabled>Apply update</button>"));
-  sendY(F("<span id='otaStatus' class='muted' style='margin-left:10px;'></span>"));
-  sendY(F("<pre id='otaLog' style='display:none;margin-top:10px;white-space:pre-wrap;'></pre>"));
-  sendY(F("</div></div>"));
-#endif
 
   // Glance mode (atomic input tag)
   sendY(F("<label style='display:flex;align-items:center;gap:10px;margin:0;padding:10px;"
@@ -1339,6 +1326,25 @@ static void handleRoot() {
           "if(cb){ cb.addEventListener('change',sync); sync(); }"
           "})();"
           "</script>"));
+
+#if ENABLE_HTTP_OTA
+  // Firmware OTA (GitHub Releases) — its own full-width section, outside the Display options row.
+  // Kept separate from checkbox markup to avoid F() macro issues.
+  sendY(F("<h2>Firmware</h2><div class='card'>"));
+  sendY(F("<b>Firmware Update (OTA)</b><div class='hint'>Pulls the latest release from GitHub. Disabled in Offline mode.</div>"));
+  sendY(F("<div style='margin-top:10px;'>"));
+  sendYS(String("<span class='pill'>DEVICE_ID: ") + DEVICE_ID + "</span>");
+  sendYS(String("<span class='pill'>FW: ") + FW_VERSION + "</span>");
+  sendY(F("<span id='otaPill' class='pill'>OTA: not checked</span>"));
+  sendY(F("</div>"));
+  sendY(F("<div class='btnrow'>"));
+  sendY(F("<button type='button' class='smallbtn' onclick='otaCheck()'>Check for update</button>"));
+  sendY(F("<button id='otaApplyBtn' type='button' class='smallbtn' onclick='otaApply()' disabled>Apply update</button>"));
+  sendY(F("<span id='otaStatus' class='muted'></span>"));
+  sendY(F("</div>"));
+  sendY(F("<pre id='otaLog' style='display:none;margin-top:10px;white-space:pre-wrap;'></pre>"));
+  sendY(F("</div>"));
+#endif
 
 // Save
   sendY(F("<div style='margin-top:16px; padding-bottom:32px;'>"

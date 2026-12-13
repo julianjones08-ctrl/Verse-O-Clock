@@ -337,6 +337,13 @@ jobs:
             cp -v "$PART_BIN" "dist/${{ matrix.device.id }}_partitions.bin"
           fi
 
+          # Single-file USB image (bootloader + partitions + boot_app0 + app), flash at 0x0.
+          # Verse data is not included; the device downloads it on first Wi-Fi connect.
+          MERGED_BIN="$(find "$SKETCH_DIR/build" -type f -name '*.ino.merged.bin' | head -n 1 || true)"
+          if [[ -f "$MERGED_BIN" ]]; then
+            cp -v "$MERGED_BIN" "dist/${{ matrix.device.id }}_full_flash.bin"
+          fi
+
 
           # Always include the littlefs image built earlier
           test -f "dist/${{ matrix.device.id }}_littlefs.bin"
@@ -460,6 +467,13 @@ jobs:
         with:
           name: ${{ steps.release_meta.outputs.title }}
           body_path: ${{ steps.release_meta.outputs.body_path }}
-          files: dist/*
+          # Publish only what devices and users consume. Everything else in dist/
+          # (verse blobs, bootloader/partitions, devices.json) is build plumbing:
+          # verse content ships via the Verse-O-Clock-Content repo, and
+          # _full_flash.bin already contains the bootloader + partition table.
+          files: |
+            dist/*_firmware.bin
+            dist/*_full_flash.bin
+            dist/*_littlefs.bin
           generate_release_notes: false
           overwrite_files: true
