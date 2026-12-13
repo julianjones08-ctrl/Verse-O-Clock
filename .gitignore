@@ -16,3 +16,5 @@ summary.*
 
 # Keep directories
 !devices/**/data/
+# arduino-cli --export-binaries output
+devices/*/build/

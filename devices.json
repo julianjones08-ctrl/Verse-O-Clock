@@ -25,7 +25,7 @@
       "name": "Seeed reTerminal E1001 (7.5in mono ePaper)",
       "board": "esp32:esp32:XIAO_ESP32S3",
       "driver_class": "GxEPD2_750_GDEY075T7",
-      "partition_scheme": "huge_app",
+      "partition_scheme": "default_8MB",
       "display": {
         "type": "epaper",
         "size_in": 7.5,
@@ -37,6 +37,10 @@
       "ota": {
         "enabled": true,
         "firmware": "reterminal_e1001_firmware.bin"
+      },
+      "board_options": {
+        "PSRAM": "opi",
+        "FlashMode": "qio"
       }
     },
     {
@@ -44,7 +48,7 @@
       "name": "Seeed reTerminal E1002 (7.3in Spectra 6 color ePaper)",
       "board": "esp32:esp32:XIAO_ESP32S3",
       "driver_class": "GxEPD2_730c_GDEP073E01",
-      "partition_scheme": "huge_app",
+      "partition_scheme": "default_8MB",
       "display": {
         "type": "epaper",
         "size_in": 7.3,
@@ -56,6 +60,10 @@
       "ota": {
         "enabled": true,
         "firmware": "reterminal_e1002_firmware.bin"
+      },
+      "board_options": {
+        "PSRAM": "opi",
+        "FlashMode": "qio"
       }
     }
   ]

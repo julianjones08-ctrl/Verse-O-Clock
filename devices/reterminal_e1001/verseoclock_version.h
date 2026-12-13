@@ -1,7 +1,7 @@
 #pragma once
 
 #ifndef DEVICE_ID
-  #define DEVICE_ID "xiao_esp32c3_7p5"
+  #define DEVICE_ID "reterminal_e1001"
 #endif
 
 #ifndef FW_VERSION

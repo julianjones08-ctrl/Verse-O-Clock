@@ -36,9 +36,14 @@ jobs:
             sketch = f"devices/{device_id}"
 
             fqbn = d["board"]
+            # Board menu options (e.g. PSRAM=opi for ESP32-S3R8 parts) + partition scheme,
+            # joined into one FQBN option list: board:opt1=a,opt2=b
+            opts = dict(d.get("board_options") or {})
             ps = d.get("partition_scheme")
             if ps:
-              fqbn = f"{fqbn}:PartitionScheme={ps}"
+              opts["PartitionScheme"] = ps
+            if opts:
+              fqbn = fqbn + ":" + ",".join(f"{k}={v}" for k, v in opts.items())
 
             raw = d.get("display", {}).get("busy_polarity_patch", False)
             if isinstance(raw, bool):
