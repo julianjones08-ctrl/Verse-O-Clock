@@ -18,7 +18,7 @@ jobs:
       include: ${{ steps.mk.outputs.include }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build matrix from devices.json
         id: mk
@@ -86,7 +86,7 @@ jobs:
       # Checkout + toolchains
       # ------------------------------------------------------------
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Dump matrix JSON
         run: |
@@ -419,7 +419,7 @@ jobs:
 
       - name: Publish content to Verse-O-Clock-Content (on tag)
         if: startsWith(github.ref, 'refs/tags/') && matrix.device.id == 'xiao_esp32c3_7p5'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: kingbutter/Verse-O-Clock-Content
           ref: main
