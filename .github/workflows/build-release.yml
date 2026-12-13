@@ -103,7 +103,8 @@ jobs:
           arduino-cli config init
           arduino-cli config set board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
           arduino-cli core update-index
-          arduino-cli core install esp32:esp32
+          # Pinned: the version the reTerminal + XIAO builds were tested on. Bump deliberately.
+          arduino-cli core install esp32:esp32@3.3.9
 
       # ------------------------------------------------------------
       # Libraries
@@ -223,7 +224,8 @@ jobs:
             EXTRA_CPP_FLAGS=""
           fi
 
-          arduino-cli compile \            --fqbn "${{ matrix.device.fqbn }}" \
+          arduino-cli compile \
+            --fqbn "${{ matrix.device.fqbn }}" \
             --export-binaries \
             --build-path "${{ matrix.device.sketch }}/build" \
             --build-property "compiler.cpp.extra_flags=${EXTRA_CPP_FLAGS}" \
