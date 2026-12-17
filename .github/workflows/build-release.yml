@@ -337,12 +337,28 @@ jobs:
             cp -v "$PART_BIN" "dist/${{ matrix.device.id }}_partitions.bin"
           fi
 
-          # Single-file USB image (bootloader + partitions + boot_app0 + app), flash at 0x0.
-          # Verse data is not included; the device downloads it on first Wi-Fi connect.
+          # Single-file factory image, flash at 0x0:
+          # bootloader + partitions + boot_app0 + app + LittleFS verse data.
+          # arduino-cli's merged.bin is padded to the full flash size, so the
+          # LittleFS image is written in place at its partition offset.
           MERGED_BIN="$(find "$SKETCH_DIR/build" -type f -name '*.ino.merged.bin' | head -n 1 || true)"
-          if [[ -f "$MERGED_BIN" ]]; then
-            cp -v "$MERGED_BIN" "dist/${{ matrix.device.id }}_full_flash.bin"
+          if [[ ! -f "$MERGED_BIN" ]]; then
+            echo "ERROR: merged.bin not found in $SKETCH_DIR/build"
+            exit 1
           fi
+          FULL_BIN="dist/${{ matrix.device.id }}_full_flash.bin"
+          LFS_BIN="dist/${{ matrix.device.id }}_littlefs.bin"
+          LFS_OFF=$(( $(cat "dist/${{ matrix.device.id }}_littlefs_offset.txt") ))
+          cp -v "$MERGED_BIN" "$FULL_BIN"
+
+          FULL_SIZE=$(stat -c%s "$FULL_BIN")
+          LFS_SIZE=$(stat -c%s "$LFS_BIN")
+          if (( LFS_OFF + LFS_SIZE > FULL_SIZE )); then
+            echo "ERROR: LittleFS (offset $LFS_OFF + $LFS_SIZE bytes) does not fit in $FULL_SIZE-byte image"
+            exit 1
+          fi
+          dd if="$LFS_BIN" of="$FULL_BIN" bs=4096 seek=$(( LFS_OFF / 4096 )) conv=notrunc status=none
+          echo "Full flash image: $FULL_SIZE bytes, LittleFS @ $(printf '0x%X' "$LFS_OFF")"
 
 
           # Always include the littlefs image built earlier

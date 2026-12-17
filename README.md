@@ -55,7 +55,7 @@ All devices are all‑in‑one units: **no wiring required**.
 
 ## Quick Start: Flash a Release (no toolchain needed)
 
-Every release publishes a ready‑to‑flash image per device: `<DEVICE_ID>_full_flash.bin`.
+Every release publishes a ready‑to‑flash factory image per device: `<DEVICE_ID>_full_flash.bin`. It contains everything (bootloader, partition table, firmware, and the full KJV verse data), so an erase + one flash gives you a factory‑fresh device.
 
 1. Download `<DEVICE_ID>_full_flash.bin` from the [latest release](https://github.com/kingbutter/Verse-O-Clock/releases/latest).
 2. Plug the device in over USB‑C (reTerminal: power switch **ON**).
@@ -65,7 +65,9 @@ Every release publishes a ready‑to‑flash image per device: `<DEVICE_ID>_full
    > ⚠️ The tool defaults to `0x1000`. That's the address for the original ESP32 only. **The ESP32‑C3 and ESP32‑S3 need `0x0`.** Flashing at `0x1000` leaves the old bootloader in place and the device crash‑loops.
 6. Click **Program**, then **power‑cycle** the device (S3 boards can stay in download mode until power is removed).
 
-Then follow [First Boot & Setup](#first-boot--setup). The verse data downloads automatically the first time the device joins Wi‑Fi.
+Then follow [First Boot & Setup](#first-boot--setup). The verse data is already on the device, so it works even before it joins Wi‑Fi.
+
+> 📦 **Shipping or gifting a device?** Erase + flash `_full_flash.bin`, power‑cycle once to confirm the **VerseOClock** setup screen, then switch it off **without** connecting to it. The e‑paper keeps showing the setup instructions while unpowered.
 
 If the device won't connect to the flasher, hold **BOOT** while plugging in USB, then try again.
 
@@ -217,8 +219,8 @@ CI builds every device in `devices.json` on each `v*` tag.
    | Asset | Purpose |
    | --- | --- |
    | `<DEVICE_ID>_firmware.bin` | OTA app image. The device fetches this by name |
-   | `<DEVICE_ID>_full_flash.bin` | USB image (bootloader + partitions + app), flash at `0x0` |
-   | `<DEVICE_ID>_littlefs.bin` | Pre-built verse data, for Offline mode or no-Wi-Fi setups |
+   | `<DEVICE_ID>_full_flash.bin` | Factory image (bootloader + partitions + app + verse data), flash at `0x0` after an erase |
+   | `<DEVICE_ID>_littlefs.bin` | Verse data on its own, to restore it without touching the firmware or settings |
 
    Verse content is published separately to [Verse-O-Clock-Content](https://github.com/kingbutter/Verse-O-Clock-Content), which devices download from. Manual (non-tag) workflow runs still upload the full `dist/` as a build artifact for debugging.
 
