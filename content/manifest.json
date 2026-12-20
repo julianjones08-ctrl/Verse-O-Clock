@@ -1,7 +1,8 @@
 {
   "pack": "comfort-and-hope",
-  "version": "e39e68f45702",
+  "version": "b4b2da4f9eaa",
   "verses": 728,
+  "daily_start": "2026-12-20",
   "files": {
     "toc.bin": {
       "size": 8142,
@@ -14,6 +15,10 @@
     "texts.bin": {
       "size": 46868,
       "sha256": "eb3d84c35e797d133fe6c5f5db8efcd8bf8e84dbdba0fd1c7ea0791c4738ee98"
+    },
+    "daily.bin": {
+      "size": 10204,
+      "sha256": "83d69e9e5f982dc366b3524df3c608be92cba2c4edb1a97d69ed4aceb4dae4d8"
     }
   }
 }

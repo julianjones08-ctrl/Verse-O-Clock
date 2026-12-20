@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - "content/verses.txt"
+      - "content/daily_start.txt"
       - "helpers/build_curated.py"
 
 permissions:

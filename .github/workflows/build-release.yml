@@ -210,7 +210,7 @@ jobs:
           set -euo pipefail
           DATA_DIR="${{ matrix.device.sketch }}/data"
           mkdir -p "$DATA_DIR"
-          for f in toc.bin entries.bin texts.bin content.ver; do
+          for f in toc.bin entries.bin texts.bin daily.bin content.ver; do
             test -s "content/$f" || { echo "ERROR: content/$f is missing or empty"; exit 1; }
             cp -v "content/$f" "$DATA_DIR/$f"
           done

@@ -1,0 +1,72 @@
+# Verse O' Clock - Daily verse mode
+#
+# In Daily verse mode the clock shows one verse a day. This file sets the day
+# the cycle starts and the verses that open it, in order, one per line. Every
+# other verse in verses.txt follows automatically, with the themes mixed, and
+# the cycle starts again when the whole list has been shown.
+#
+# A verse listed here must also be in verses.txt. content/DAILY.md shows the
+# resulting calendar.
+
+# start: 2026-12-20
+
+Isaiah 41:10
+Psalms 23:4
+Jeremiah 29:11
+Philippians 4:13
+Luke 2:10
+Isaiah 9:6
+Joshua 1:9
+Psalms 46:1
+Isaiah 40:31
+Matthew 11:28
+Romans 8:28
+John 14:27
+Lamentations 3:22
+Lamentations 3:23
+Psalms 34:18
+2 Corinthians 12:9
+Deuteronomy 31:6
+Psalms 121:1
+Psalms 121:2
+Romans 15:13
+Philippians 4:6
+Philippians 4:7
+Nahum 1:7
+Psalms 73:26
+Isaiah 43:2
+Psalms 147:3
+1 Peter 5:7
+Zephaniah 3:17
+Psalms 55:22
+John 16:33
+Psalms 27:1
+Isaiah 26:3
+Proverbs 3:5
+Proverbs 3:6
+Psalms 91:1
+Psalms 91:2
+Jeremiah 30:17
+Psalms 46:10
+2 Timothy 1:7
+Psalms 103:2
+Psalms 103:3
+Matthew 6:34
+Psalms 30:5
+Exodus 14:14
+Psalms 28:7
+Isaiah 43:1
+Jeremiah 17:14
+Numbers 6:24
+Numbers 6:25
+Numbers 6:26
+Psalms 56:3
+Hebrews 4:16
+2 Corinthians 4:16
+2 Corinthians 4:17
+Psalms 118:24
+Isaiah 40:29
+Psalms 139:14
+Hebrews 13:5
+Psalms 4:8
+John 3:16
