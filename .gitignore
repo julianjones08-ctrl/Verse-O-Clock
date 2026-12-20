@@ -18,3 +18,6 @@ summary.*
 !devices/**/data/
 # arduino-cli --export-binaries output
 devices/*/build/
+
+# KJV book files downloaded by helpers/build_curated.py
+.kjv-cache/

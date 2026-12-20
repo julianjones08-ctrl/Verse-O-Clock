@@ -1,10 +1,17 @@
 # Verse O’ Clock — e‑Paper Bible Verse Clock (ESP32)
 
-[![Build](https://github.com/kingbutter/Verse-O-Clock/actions/workflows/build-release.yml/badge.svg)](https://github.com/kingbutter/Verse-O-Clock/actions/workflows/build-release.yml)
-[![Latest Release](https://img.shields.io/github/v/release/kingbutter/Verse-O-Clock?label=release)](https://github.com/kingbutter/Verse-O-Clock/releases/latest)
+[![Build](https://github.com/julianjones08-ctrl/Verse-O-Clock/actions/workflows/build-release.yml/badge.svg)](https://github.com/julianjones08-ctrl/Verse-O-Clock/actions/workflows/build-release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/julianjones08-ctrl/Verse-O-Clock?label=release)](https://github.com/julianjones08-ctrl/Verse-O-Clock/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A beautiful, ultra‑low‑power Bible verse display that shows **real KJV verses** matching the current time (e.g., John 3:16 at 03:16). Features captive Wi‑Fi/timezone setup, NTP auto‑sync, over‑the‑air updates from GitHub Releases, and full offline Bible storage.
+A beautiful, ultra‑low‑power Bible verse display. This is the **Comfort & Hope** fork of [kingbutter/Verse-O-Clock](https://github.com/kingbutter/Verse-O-Clock): instead of the whole Bible, the clock shows only a hand‑picked collection of **KJV verses of comfort, strength, healing and hope**, chosen for someone walking through a hard illness. Where a verse's reference matches the time, it still appears at that minute (John 3:16 at 03:16, Philippians 4:13 at 04:13).
+
+Everything else is upstream's work: captive Wi‑Fi/timezone setup, NTP auto‑sync, over‑the‑air updates from GitHub Releases, and offline verse storage.
+
+> **What's different in this fork**
+> - The verse list is a plain text file, [`content/verses.txt`](content/verses.txt). Read the whole collection in [`content/VERSES.md`](content/VERSES.md).
+> - Edit that list and the clock picks up the change by itself within a day. See [Changing the verses](#changing-the-verses).
+> - The clock updates its firmware from this fork's releases, not upstream's.
 
 Runs on the **Seeed XIAO 7.5″ ePaper Panel (ESP32‑C3)** and the **Seeed reTerminal E1001 / E1002 (ESP32‑S3)**.
 
@@ -12,13 +19,14 @@ Runs on the **Seeed XIAO 7.5″ ePaper Panel (ESP32‑C3)** and the **Seeed reTe
 
 ## Features
 
-- **Time‑Matched Verses** – Displays a real KJV verse corresponding to the hour:minute (e.g., 04:13 → Philippians 4:13)
-- **Famous Overrides** – Iconic verses at special times (John 3:16, Jeremiah 29:11, etc.)
+- **A Curated Collection** – Several hundred KJV verses of comfort, strength, healing and hope, each read in full and checked to fit the screen
+- **Time‑Matched Where It Can Be** – A listed verse whose chapter:verse equals the hour:minute shows at that minute (04:13 → Philippians 4:13); every other minute rotates evenly through the whole collection, never the same verse twice in a row
+- **Self‑Updating Verse List** – Edit one text file on GitHub; the clock fetches the new set on its own
 - **Captive Portal Setup** – First boot opens a setup Wi‑Fi AP for SSID, password, timezone, and preferences
 - **Accurate Timekeeping** – NTP sync on startup with periodic drift correction
 - **e‑Paper Optimized** – 800×480 displays, refreshes only when needed
 - **OTA Updates** – Device‑driven firmware updates from GitHub Releases, safe to run from a phone
-- **Offline Bible** – Entire KJV stored locally in LittleFS using compressed binary files; downloaded automatically on first Wi‑Fi connect
+- **Stored On The Device** – The verse set lives in LittleFS as compressed binary files, so the clock keeps working if the internet goes away
 - **Offline Mode** – Run with a manually set clock and no Wi‑Fi at all
 
 ---
@@ -55,9 +63,9 @@ All devices are all‑in‑one units: **no wiring required**.
 
 ## Quick Start: Flash a Release (no toolchain needed)
 
-Every release publishes a ready‑to‑flash factory image per device: `<DEVICE_ID>_full_flash.bin`. It contains everything (bootloader, partition table, firmware, and the full KJV verse data), so an erase + one flash gives you a factory‑fresh device.
+Every release publishes a ready‑to‑flash factory image per device: `<DEVICE_ID>_full_flash.bin`. It contains everything (bootloader, partition table, firmware, and the verse collection), so an erase + one flash gives you a factory‑fresh device.
 
-1. Download `<DEVICE_ID>_full_flash.bin` from the [latest release](https://github.com/kingbutter/Verse-O-Clock/releases/latest).
+1. Download `<DEVICE_ID>_full_flash.bin` from the [latest release](https://github.com/julianjones08-ctrl/Verse-O-Clock/releases/latest).
 2. Plug the device in over USB‑C (reTerminal: power switch **ON**).
 3. Open the [Espressif web flasher](https://espressif.github.io/esptool-js/) in Chrome or Edge, click **Connect**, and pick the serial port.
 4. Click **Erase Flash** and wait for it to finish.
@@ -149,17 +157,45 @@ Select the port and **Upload** (`Ctrl/Cmd + U`). Open the Serial Monitor at **11
 
 ### Verse Data (optional)
 
-You don't need to build or upload verse data by hand. If `/toc.bin`, `/entries.bin`, or `/texts.bin` are missing from LittleFS, the device downloads them from [Verse-O-Clock-Content](https://github.com/kingbutter/Verse-O-Clock-Content) after it joins Wi‑Fi.
+You don't need to build or upload verse data by hand. The device compares the verse set it holds with [`content/manifest.json`](content/manifest.json) in this repo and downloads `toc.bin`, `entries.bin` and `texts.bin` from [`content/`](content) whenever they are missing or out of date.
 
-To pre‑load data (for example, a device that will run in Offline mode), generate it and upload it as LittleFS:
+To pre‑load data (for example, a device that will run in Offline mode), copy the built files into the sketch's `data/` folder and upload it as LittleFS:
 
 ```bash
-cd devices/<DEVICE_ID>
-pip install -r ../../helpers/requirements.txt
-python ../../helpers/build_verses_unishox.py   # writes data/*.bin
+mkdir -p devices/<DEVICE_ID>/data
+cp content/toc.bin content/entries.bin content/texts.bin content/content.ver devices/<DEVICE_ID>/data/
 ```
 
 Then use the **ESP32 LittleFS Data Upload** plugin, or flash the `<DEVICE_ID>_littlefs.bin` release asset at the `littlefs` offset in the [Flash Layout](#flash-layout) table (`0x310000` on the XIAO, `0x610000` on the reTerminal).
+
+---
+
+## Changing the Verses
+
+The collection is one text file: [`content/verses.txt`](content/verses.txt). One verse per line, grouped under section titles:
+
+```
+## Strength for today
+Isaiah 40:31
+Philippians 4:13
+```
+
+**From a phone or browser:** open `content/verses.txt` on GitHub, tap the pencil, add or delete lines, and commit. A GitHub Action rebuilds the verse files and commits them a minute or two later. Each clock checks once a day and switches to the new set on its own; to switch right away, open the clock's settings page and press **Check for new verses**.
+
+**From a computer:**
+
+```bash
+pip install unishox2-py3
+python helpers/build_curated.py            # rebuilds content/
+python helpers/build_curated.py --review   # prints every verse with its on-screen line count
+```
+
+Things worth knowing:
+
+- **Verses must fit the screen.** The builder wraps each verse with the display's own font metrics and refuses any that would take more than 5 lines, so nothing is ever cut off mid‑sentence. If the Action fails after an edit, that (or a mistyped reference) is why; the clock keeps its previous set until the list is fixed.
+- **A trailing `*`** (`John 3:16 *`) gives a verse first claim on its clock time when several verses share one (John 3:16 and Ephesians 3:16 both want 03:16). The starred verse gets the morning; the next one gets the afternoon.
+- **Text comes from the public‑domain KJV** ([aruljohn/Bible-KJV](https://github.com/aruljohn/Bible-KJV)); you only list references.
+- [`content/VERSES.md`](content/VERSES.md) is regenerated on every build so you can read the collection as it will appear.
 
 ---
 
@@ -193,12 +229,20 @@ Verse-O-Clock/
 │     ├─ <DEVICE_ID>.ino       # pins, display driver, vocDeviceBegin()
 │     ├─ partitions.csv
 │     └─ verseoclock_version.h # DEVICE_ID + FW_VERSION
+├─ content/
+│  ├─ verses.txt              # the verse list: edit this
+│  ├─ VERSES.md               # the collection as readable text (generated)
+│  ├─ toc.bin / entries.bin / texts.bin   # what the clock downloads (generated)
+│  └─ manifest.json / content.ver         # version the clock compares against (generated)
 ├─ helpers/
-│  ├─ build_verses_unishox.py
+│  ├─ build_curated.py        # verses.txt -> content/
+│  ├─ build_verses_unishox.py # upstream's whole-Bible builder (not used by this fork)
 │  └─ gen_ota_manifest.py
 ├─ releases/                   # release notes, one file per tag (required by CI)
 ├─ devices.json                # build matrix: board, options, partitions, driver
-└─ .github/workflows/build-release.yml
+└─ .github/workflows/
+   ├─ build-release.yml        # firmware, on each v* tag
+   └─ build-content.yml        # verse files, whenever verses.txt changes
 ```
 
 Each device sketch is a thin stub: it defines its pins and display object, implements `vocDeviceBegin()`, and then includes `common/voc_shared.ino`.
@@ -222,7 +266,7 @@ CI builds every device in `devices.json` on each `v*` tag.
    | `<DEVICE_ID>_full_flash.bin` | Factory image (bootloader + partitions + app + verse data), flash at `0x0` after an erase |
    | `<DEVICE_ID>_littlefs.bin` | Verse data on its own, to restore it without touching the firmware or settings |
 
-   Verse content is published separately to [Verse-O-Clock-Content](https://github.com/kingbutter/Verse-O-Clock-Content), which devices download from. Manual (non-tag) workflow runs still upload the full `dist/` as a build artifact for debugging.
+   Verse content is not tied to releases: devices download it from this repo's `content/` folder on `main` (see [Changing the Verses](#changing-the-verses)). Manual (non-tag) workflow runs still upload the full `dist/` as a build artifact for debugging.
 
 Release builds set `FW_VERSION` from the tag. Local builds report `dev`, so any real release shows as an available update.
 
@@ -234,7 +278,7 @@ Release builds set `FW_VERSION` from the tag. Local builds report `dev`, so any 
 - **reTerminal boot loop after building it yourself** → set **PSRAM: OPI PSRAM** and **Flash Size: 8MB**.
 - **No `VerseOClock` Wi‑Fi after flashing** → power‑cycle the device; S3 boards can stay in download mode until power is removed.
 - **OTA: "asset not found"** → the latest release has no `<DEVICE_ID>_firmware.bin`. Check the Actions run for that tag.
-- **Black screen / no verses** → the device needs Wi‑Fi once to download verse data (or pre‑load LittleFS).
+- **"Getting verses..." on screen** → the device is downloading the verse set; it needs working Wi‑Fi and retries every minute (or pre‑load LittleFS).
 - **LittleFS FAIL** → wrong flash layout; reflash `_full_flash.bin`.
 - **Wrong time** → check the timezone selection.
 
@@ -265,6 +309,7 @@ If you're unsure where to start, open an issue and we'll help.
 ## License & Credits
 
 - **License**: MIT
+- **Original project**: [kingbutter/Verse-O-Clock](https://github.com/kingbutter/Verse-O-Clock). The hardware support, display code, setup portal and OTA are all upstream's
 - **Bible Text**: King James Version (public domain)
 - **Compression**: Unishox
 - **Display Driver**: GxEPD2

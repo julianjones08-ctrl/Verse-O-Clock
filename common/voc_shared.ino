@@ -20,6 +20,8 @@
  * - GET  /       : configuration UI (timezone, unit, 24h clock, etc.)
  * - POST /save   : persist config changes to Preferences
  * - GET  /ipgeo  : server-side IP geolocation proxy (avoids browser CORS)
+ * - GET  /content_check  : compare the verse set with the published one now
+ * - GET  /content_status : which verse set is loaded, and the last check result
  *
  * Notes for contributors
  * - Keep RAM usage low: prefer streaming/chunked responses (sendChunk()).
@@ -46,6 +48,7 @@ static const char* BUILD_MARKER = "OTA_LOGS_V3_2025-12-20";
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <WiFiManager.h>
+#include "mbedtls/sha256.h"
 
 // Display
 #include <Adafruit_GFX.h>
@@ -82,23 +85,32 @@ extern "C" {
 // -----------------------------------------------------------------------------
 // OTA configuration (GitHub Releases)
 // -----------------------------------------------------------------------------
-#define OTA_GH_OWNER "kingbutter"
+// This fork follows its own releases, not upstream's (kingbutter/Verse-O-Clock).
+#define OTA_GH_OWNER "julianjones08-ctrl"
 #define OTA_GH_REPO  "Verse-O-Clock"
 #define OTA_FW_ASSET_SUFFIX "_firmware.bin"
 
 // -----------------------------------------------------------------------------
-// Verse content repository (raw GitHub)
+// Verse content (raw GitHub)
 // -----------------------------------------------------------------------------
-// The device downloads these files into LittleFS when they are missing.
-// Repo should contain (at repo root): toc.bin, entries.bin, texts.bin, manifest.json
-#define CONTENT_GH_OWNER "kingbutter"
-#define CONTENT_GH_REPO  "Verse-O-Clock-Content"
+// The verse set lives in this repo's content/ folder: toc.bin, entries.bin,
+// texts.bin and manifest.json, built from content/verses.txt by
+// helpers/build_curated.py. The device compares manifest.json's "version" with
+// the one it has stored in /content.ver and re-downloads the set when they
+// differ, so editing the verse list reaches the clock without a firmware update.
+#define CONTENT_GH_OWNER "julianjones08-ctrl"
+#define CONTENT_GH_REPO  "Verse-O-Clock"
 #define CONTENT_GH_BRANCH "main"
-#define CONTENT_BASE_URL "https://raw.githubusercontent.com/" CONTENT_GH_OWNER "/" CONTENT_GH_REPO "/" CONTENT_GH_BRANCH
+#define CONTENT_BASE_URL "https://raw.githubusercontent.com/" CONTENT_GH_OWNER "/" CONTENT_GH_REPO "/" CONTENT_GH_BRANCH "/content"
 #define CONTENT_TOC_URL     String(CONTENT_BASE_URL) + "/toc.bin"
 #define CONTENT_ENTRIES_URL String(CONTENT_BASE_URL) + "/entries.bin"
 #define CONTENT_TEXTS_URL   String(CONTENT_BASE_URL) + "/texts.bin"
 #define CONTENT_MANIFEST_URL String(CONTENT_BASE_URL) + "/manifest.json"
+
+// How often a running clock looks for a changed verse list, and how soon it
+// tries again while it has no usable verses at all.
+#define CONTENT_CHECK_INTERVAL_MS (24UL * 60UL * 60UL * 1000UL)
+#define CONTENT_RETRY_INTERVAL_MS (60UL * 1000UL)
 
 #if ENABLE_HTTP_OTA
   #include "verseoclock_version.h"
@@ -224,9 +236,13 @@ static void initWiFiManagerCustomParams();
 static void persistWiFiManagerCustomParamsIfNeeded();
 static void startWiFiManagerPortal(bool wipeWifi);
 
-bool fsOk = false;
+bool fsOk = false;        // verses are loaded and ready to show
+bool fsMounted = false;   // LittleFS itself is mounted (verses may still be missing)
 bool contentOk = false;
 static unsigned long lastContentAttemptMs = 0;
+static bool   gContentCheckRequested = false;  // set by the settings page
+static String gContentVer = "";                // version of the verse set on the device
+static String gContentMsg = "Not checked yet";
 bool didFirstFullRefresh = false;
 int lastRenderedMinute = -1;
 
@@ -350,21 +366,220 @@ static bool httpDownloadToLittleFS(const String& url, const char* destPath) {
   return true;
 }
 
-static bool ensureVerseContentPresent() {
-  // If verse bin files are missing, download them from CONTENT_* URLs.
-  // Returns true if all required files exist after this call.
-  bool have = LittleFS.exists("/toc.bin") && LittleFS.exists("/entries.bin") && LittleFS.exists("/texts.bin");
-  if (have) return true;
+static void closeVerseFiles();  // defined next to loadToc()
 
-  Serial.println("[content] missing verse bins; attempting download from content repo");
+static bool haveVerseFiles() {
+  return LittleFS.exists("/toc.bin") && LittleFS.exists("/entries.bin") && LittleFS.exists("/texts.bin");
+}
 
-  bool ok1 = LittleFS.exists("/toc.bin")     || httpDownloadToLittleFS(CONTENT_TOC_URL, "/toc.bin");
-  bool ok2 = LittleFS.exists("/entries.bin") || httpDownloadToLittleFS(CONTENT_ENTRIES_URL, "/entries.bin");
-  bool ok3 = LittleFS.exists("/texts.bin")   || httpDownloadToLittleFS(CONTENT_TEXTS_URL, "/texts.bin");
+static String readContentVersion() {
+  File f = LittleFS.open("/content.ver", "r");
+  if (!f) return "";
+  String v = f.readString();
+  f.close();
+  v.trim();
+  return v;
+}
 
-  bool ok = ok1 && ok2 && ok3;
-  Serial.println(ok ? "[content] content ready" : "[content] content download failed");
-  return ok;
+static bool httpGetText(const String& url, String& out) {
+  // Small text fetch (the content manifest is a few hundred bytes).
+  if (WiFi.status() != WL_CONNECTED) return false;
+
+  WiFiClientSecure client;
+  client.setInsecure();
+
+  HTTPClient http;
+  http.setTimeout(15000);
+  if (!http.begin(client, url)) return false;
+
+  int code = http.GET();
+  if (code != 200) {
+    Serial.printf("[content] GET %s -> %d\n", url.c_str(), code);
+    http.end();
+    return false;
+  }
+  out = http.getString();
+  http.end();
+  return out.length() > 0;
+}
+
+// Minimal JSON readers for manifest.json. Each looks for `key` at or after
+// `start` and reads the value that follows it.
+static String manifestString(const String& s, int start, const char* key) {
+  int k = s.indexOf(key, start);
+  if (k < 0) return "";
+  int colon = s.indexOf(':', k + (int)strlen(key));
+  if (colon < 0) return "";
+  int q1 = s.indexOf('"', colon + 1);
+  int q2 = (q1 < 0) ? -1 : s.indexOf('"', q1 + 1);
+  if (q1 < 0 || q2 < 0) return "";
+  return s.substring(q1 + 1, q2);
+}
+
+static long manifestNumber(const String& s, int start, const char* key) {
+  int k = s.indexOf(key, start);
+  if (k < 0) return -1;
+  int i = s.indexOf(':', k + (int)strlen(key));
+  if (i < 0) return -1;
+  i++;
+  while (i < (int)s.length() && (s[i] == ' ' || s[i] == '\t')) i++;
+  int end = i;
+  while (end < (int)s.length() && isDigit(s[end])) end++;
+  if (end == i) return -1;
+  return s.substring(i, end).toInt();
+}
+
+static size_t fsFreeBytes() {
+  size_t total = LittleFS.totalBytes();
+  size_t used  = LittleFS.usedBytes();
+  return (total > used) ? (total - used) : 0;
+}
+
+static bool fileSha256Hex(const char* path, String& hexOut) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+
+  mbedtls_sha256_context ctx;
+  mbedtls_sha256_init(&ctx);
+  mbedtls_sha256_starts(&ctx, 0);
+
+  uint8_t buf[512];
+  int n;
+  while ((n = f.read(buf, sizeof(buf))) > 0) {
+    mbedtls_sha256_update(&ctx, buf, (size_t)n);
+  }
+  f.close();
+
+  uint8_t digest[32];
+  mbedtls_sha256_finish(&ctx, digest);
+  mbedtls_sha256_free(&ctx);
+
+  static const char HEXCHARS[] = "0123456789abcdef";
+  hexOut = "";
+  hexOut.reserve(64);
+  for (int i = 0; i < 32; i++) {
+    hexOut += HEXCHARS[digest[i] >> 4];
+    hexOut += HEXCHARS[digest[i] & 0x0F];
+  }
+  return true;
+}
+
+static void removeIfExists(const char* path) {
+  if (LittleFS.exists(path)) LittleFS.remove(path);
+}
+
+static bool syncVerseContent(bool& touched) {
+  // Brings the verse files in LittleFS in line with the published set.
+  // Returns true when a complete set is on the device afterwards. `touched`
+  // is set when the files were closed or replaced, so the caller must run
+  // loadToc() again.
+  //
+  // New files are downloaded under staging names and checked against the
+  // manifest's size and SHA-256 before anything is replaced. /toc.bin is the
+  // index the other two hang off, so in the swap it is removed first and put
+  // back last: an update interrupted at any point leaves "no verses" (and is
+  // retried), never a mix of old and new files.
+  static const char* const NAMES[3]  = {"toc.bin", "entries.bin", "texts.bin"};
+  static const char* const LIVE[3]   = {"/toc.bin", "/entries.bin", "/texts.bin"};
+  static const char* const STAGED[3] = {"/toc.new", "/entries.new", "/texts.new"};
+
+  touched = false;
+  bool have = haveVerseFiles();
+  String localVer = readContentVersion();
+  if (have) gContentVer = localVer;
+
+  if (WiFi.status() != WL_CONNECTED) return have;
+
+  String manifest;
+  if (!httpGetText(CONTENT_MANIFEST_URL, manifest)) {
+    gContentMsg = "Could not reach the verse list";
+    return have;
+  }
+
+  String remoteVer = manifestString(manifest, 0, "\"version\"");
+  long   size[3];
+  String sha[3];
+  bool manifestOk = remoteVer.length() > 0;
+  for (int i = 0; i < 3 && manifestOk; i++) {
+    int at = manifest.indexOf(String("\"") + NAMES[i] + "\"");
+    if (at < 0) { manifestOk = false; break; }
+    size[i] = manifestNumber(manifest, at, "\"size\"");
+    sha[i]  = manifestString(manifest, at, "\"sha256\"");
+    if (size[i] <= 0 || sha[i].length() != 64) manifestOk = false;
+  }
+  if (manifestOk && size[0] != (long)sizeof(toc)) manifestOk = false;  // wrong slot count for this firmware
+  if (!manifestOk) {
+    Serial.println("[content] manifest unreadable or not for this firmware");
+    gContentMsg = "Verse list could not be read";
+    return have;
+  }
+
+  if (have && localVer == remoteVer) {
+    gContentMsg = "Up to date";
+    return true;
+  }
+
+  Serial.printf("[content] updating verses: have='%s' want='%s'\n", localVer.c_str(), remoteVer.c_str());
+
+  String urls[3] = { CONTENT_TOC_URL, CONTENT_ENTRIES_URL, CONTENT_TEXTS_URL };
+
+  for (int i = 0; i < 3; i++) removeIfExists(STAGED[i]);
+
+  bool staged = true;
+  for (int i = 0; i < 3 && staged; i++) {
+    bool anyLive = LittleFS.exists(LIVE[0]) || LittleFS.exists(LIVE[1]) || LittleFS.exists(LIVE[2]);
+    if (anyLive && fsFreeBytes() < (size_t)size[i] + 8192) {
+      // No room for the new set beside the old one. This is the one-time move
+      // from the full Bible (which nearly fills the partition) to a short
+      // list: give up the old set to make room.
+      Serial.println("[content] not enough free space; removing the old verse set first");
+      closeVerseFiles();
+      touched = true;
+      removeIfExists("/content.ver");
+      for (int j = 0; j < 3; j++) removeIfExists(LIVE[j]);
+    }
+
+    String got;
+    if (!httpDownloadToLittleFS(urls[i], STAGED[i])) {
+      staged = false;
+    } else if (!fileSha256Hex(STAGED[i], got) || !got.equalsIgnoreCase(sha[i])) {
+      Serial.printf("[content] %s failed its checksum\n", NAMES[i]);
+      staged = false;
+    }
+  }
+
+  if (!staged) {
+    for (int i = 0; i < 3; i++) removeIfExists(STAGED[i]);
+    gContentMsg = "Verse download failed; will try again";
+    return haveVerseFiles();
+  }
+
+  closeVerseFiles();
+  touched = true;
+  removeIfExists("/content.ver");
+  removeIfExists("/toc.bin");
+
+  bool ok = true;
+  for (int i = 2; i >= 0 && ok; i--) {   // texts, entries, then toc last
+    removeIfExists(LIVE[i]);
+    ok = LittleFS.rename(STAGED[i], LIVE[i]);
+  }
+  if (!ok) {
+    Serial.println("[content] could not put the new verse files in place");
+    removeIfExists("/toc.bin");
+    for (int i = 0; i < 3; i++) removeIfExists(STAGED[i]);
+    gContentVer = "";
+    gContentMsg = "Verse update failed; will try again";
+    return false;
+  }
+
+  File vf = LittleFS.open("/content.ver", "w");
+  if (vf) { vf.print(remoteVer); vf.close(); }
+
+  gContentVer = remoteVer;
+  gContentMsg = "Updated just now";
+  Serial.printf("[content] verses updated to %s\n", remoteVer.c_str());
+  return true;
 }
 
 static bool loadToc();
@@ -709,9 +924,16 @@ static bool mountFS() {
   return false;
 }
 
+static void closeVerseFiles() {
+  if (fToc) fToc.close();
+  if (fEntries) fEntries.close();
+  if (fTexts) fTexts.close();
+}
+
 static bool loadToc() {
   // Load the time->verse table-of-contents into RAM (toc[]).
   // toc[slot] tells where that slot's VerseEntry records live in entries.bin.
+  closeVerseFiles();
   if (!LittleFS.exists("/toc.bin") || !LittleFS.exists("/entries.bin") || !LittleFS.exists("/texts.bin")) {
     Serial.println("[FS] Missing /toc.bin or /entries.bin or /texts.bin");
     return false;
@@ -747,7 +969,11 @@ static bool decodeUnishox(const uint8_t* comp, uint16_t compLen, uint16_t origLe
   if (!buf) return false;
   int len = unishox2_decompress_simple((const char*)comp, compLen, buf);
   if (len < 0) { free(buf); return false; }
-  buf[origLen] = 0;
+  // The decompressor does not terminate its output. origLen already counts a
+  // terminator, so the text itself is at most origLen - 1 bytes.
+  if (len > (int)origLen - 1) len = (int)origLen - 1;
+  if (len < 0) len = 0;
+  buf[len] = 0;
   out = String(buf);
   free(buf);
   return true;
@@ -1327,6 +1553,40 @@ static void handleRoot() {
           "})();"
           "</script>"));
 
+  // Verses: which set is on the device, and a way to fetch a changed list now
+  // instead of waiting for the daily check.
+  sendY(F("<h2>Verses</h2><div class='card'>"));
+  sendY(F("<b>Comfort &amp; Hope collection</b><div class='hint'>Verses of comfort, strength, healing and hope (KJV). "
+          "The clock checks for changes to the list once a day. Not available in Offline mode.</div>"));
+  sendY(F("<div style='margin-top:10px;'>"));
+  sendYS(String("<span id='vVer' class='pill'>Verse set: ") + (gContentVer.length() ? gContentVer : String("none yet")) + "</span>");
+  sendY(F("</div>"));
+  sendY(F("<div class='btnrow'>"));
+  sendY(F("<button type='button' class='smallbtn' onclick='versesCheck()'>Check for new verses</button>"));
+  sendYS(String("<span id='vStatus' class='muted'>") + gContentMsg + "</span>");
+  sendY(F("</div>"));
+  sendY(F("</div>"));
+  sendY(F("<script>"
+          "async function versesCheck(){"
+          "const st=document.getElementById('vStatus');"
+          "const pill=document.getElementById('vVer');"
+          "st.textContent='Checking...';"
+          "try{"
+          "const r=await fetch('/content_check',{cache:'no-store'});"
+          "const j=await r.json();"
+          "if(!j.ok){st.textContent=j.err||'Not available';return;}"
+          "for(let i=0;i<45;i++){"
+          "await new Promise(function(res){setTimeout(res,2000);});"
+          "try{"
+          "const s=await (await fetch('/content_status',{cache:'no-store'})).json();"
+          "if(!s.busy){st.textContent=s.msg;pill.textContent='Verse set: '+(s.ver||'none yet');return;}"
+          "}catch(e){}"
+          "}"
+          "st.textContent='Still working. Reload this page in a minute.';"
+          "}catch(e){st.textContent='Check failed: '+e;}"
+          "}"
+          "</script>"));
+
 #if ENABLE_HTTP_OTA
   // Firmware OTA (GitHub Releases) — its own full-width section, outside the Display options row.
   // Kept separate from checkbox markup to avoid F() macro issues.
@@ -1603,7 +1863,15 @@ static void renderHomeScreen(const tm& t, const String& verseText, uint16_t book
     int y = midTop + 30;
 
     // If FS isn’t ready, show a readable message
-    if (!fsOk) {
+    if (!fsOk && fsMounted) {
+      // Storage is fine; the verse files are missing or mid-update.
+      display.setFont(&FreeSans12pt7b);
+      display.setCursor(M, y);
+      display.print("Getting verses...");
+      display.setFont(&FreeSans9pt7b);
+      display.setCursor(M, y + 26);
+      display.print("They download over Wi-Fi and appear here in a minute or two.");
+    } else if (!fsOk) {
       display.setFont(&FreeSans12pt7b);
       display.setCursor(M, y);
       display.print("Verse files not loaded (LittleFS mount failed).");
@@ -2318,6 +2586,26 @@ static void handleOtaStatus() {
   server.send(200, "application/json", json);
 }
 
+// GET /content_check : ask the main loop to compare the verse set with the
+// published one now. The work happens in loop(); the page polls /content_status.
+static void handleContentCheck() {
+  if (getPrefsOffline()) {
+    server.send(200, "application/json", "{\"ok\":false,\"err\":\"Offline mode is on\"}");
+    return;
+  }
+  gContentCheckRequested = true;
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+static void handleContentStatus() {
+  String json = "{";
+  json += "\"ver\":\"" + jsonEscape(gContentVer) + "\"";
+  json += ",\"msg\":\"" + jsonEscape(gContentMsg) + "\"";
+  json += String(",\"busy\":") + (gContentCheckRequested ? "true" : "false");
+  json += "}";
+  server.send(200, "application/json", json);
+}
+
 void voc::setup() {
   Serial.begin(115200);
   
@@ -2335,6 +2623,7 @@ delay(100);
 
   // FS mounting
   fsOk = mountFS();
+  fsMounted = fsOk;
   Serial.println(fsOk ? "[FS] Mounted" : "[FS] Mount failed");
 
   // Timezone
@@ -2392,40 +2681,45 @@ void voc::loop() {
     server.on("/ota", HTTP_GET, handleOta); // back-compat
     server.on("/ota_status", HTTP_GET, handleOtaStatus);
 #endif
+    server.on("/content_check", HTTP_GET, handleContentCheck);
+    server.on("/content_status", HTTP_GET, handleContentStatus);
     server.begin();
     Serial.println("[STA] Config server started on port 80");
 
-// Ensure verse content exists (download toc/entries/texts into LittleFS if missing).
-// Online only; in Offline mode we never attempt downloads.
-if (fsOk) {
-  bool offlineNow = getPrefsOffline();
-  if (!offlineNow) {
-    if (!contentOk) {
-      unsigned long nowMs = millis();
-      if (lastContentAttemptMs == 0 || (nowMs - lastContentAttemptMs) > 60UL * 1000UL) {
-        lastContentAttemptMs = nowMs;
-        contentOk = ensureVerseContentPresent();
-        // (Re)load TOC after ensuring content
-        if (contentOk) {
-          fsOk = loadToc();
-          contentOk = fsOk;
-        }
-        Serial.println(fsOk ? "[FS] Ready" : "[FS] Not ready");
-      }
-    }
-  } else {
-    // Offline mode: just try to load what is already on the device (once).
-    static bool offlineTried = false;
-    if (!offlineTried) {
-      offlineTried = true;
-      fsOk = loadToc();
-      contentOk = fsOk;
-      Serial.println(fsOk ? "[FS] Ready (offline)" : "[FS] Not ready (offline)");
-    }
+// Offline mode never downloads: just load what is already on the device (once).
+// Online, the verse check below takes care of loading.
+if (fsMounted && getPrefsOffline()) {
+  static bool offlineTried = false;
+  if (!offlineTried) {
+    offlineTried = true;
+    fsOk = loadToc();
+    contentOk = fsOk;
+    Serial.println(fsOk ? "[FS] Ready (offline)" : "[FS] Not ready (offline)");
   }
 }
 
     serverStarted = true;
+  }
+
+  // Verse content (online only): make sure the device holds the current verse
+  // set. Checked at start-up, once a day after that, when asked from the
+  // settings page, and every minute for as long as there are no usable verses.
+  if (fsMounted && !getPrefsOffline() && gOtaState != OTA_RUNNING) {
+    unsigned long nowMs = millis();
+    unsigned long every = contentOk ? CONTENT_CHECK_INTERVAL_MS : CONTENT_RETRY_INTERVAL_MS;
+    if (gContentCheckRequested || lastContentAttemptMs == 0 || (nowMs - lastContentAttemptMs) > every) {
+      lastContentAttemptMs = nowMs ? nowMs : 1;
+
+      bool touched = false;
+      bool have = syncVerseContent(touched);
+      if (touched || !contentOk) {
+        contentOk = have && loadToc();
+        fsOk = contentOk;
+        lastRenderedMinute = -1;  // redraw now rather than at the next minute
+        Serial.println(fsOk ? "[FS] Ready" : "[FS] Not ready");
+      }
+      gContentCheckRequested = false;
+    }
   }
 
   // Weather refresh every 30 min (online only)

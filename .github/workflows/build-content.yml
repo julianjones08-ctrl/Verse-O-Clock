@@ -1,0 +1,58 @@
+name: Build verse content
+
+# Rebuilds the verse files the clock downloads (content/*.bin, manifest.json)
+# whenever the verse list changes, and commits them back to main. A clock picks
+# up the new set at its next daily check, or right away from its settings page.
+#
+# If the list has a problem (a reference that doesn't exist, or a verse too
+# long for the screen) this run fails, nothing is committed, and clocks keep
+# the set they already have.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "content/verses.txt"
+      - "helpers/build_curated.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-content
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build verse files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install unishox2-py3
+          python helpers/build_curated.py
+
+      - name: Commit rebuilt verse files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add content
+          if git diff --cached --quiet; then
+            echo "Verse files already match content/verses.txt."
+            exit 0
+          fi
+          git commit -m "Rebuild verse files from content/verses.txt"
+          git push

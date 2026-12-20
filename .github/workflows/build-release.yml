@@ -193,22 +193,27 @@ jobs:
 
 
       # ------------------------------------------------------------
-      # Build verse data (Python → device data/)
+      # Verse data (content/ → device data/)
       # ------------------------------------------------------------
+      # The verse set is built from content/verses.txt by the "Build verse
+      # content" workflow and committed to content/. The LittleFS image carries
+      # those same files, plus content.ver so a freshly flashed device already
+      # knows which set it holds.
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Build verse assets into device data/ (${{ matrix.device.id }})
+      - name: Copy verse files into device data/ (${{ matrix.device.id }})
         shell: bash
-        working-directory: ${{ matrix.device.sketch }}
         run: |
           set -euo pipefail
-          python -m pip install --upgrade pip
-          pip install unishox2-py3
-          # helpers/ lives at repo root
-          python ../../helpers/build_verses_unishox.py
+          DATA_DIR="${{ matrix.device.sketch }}/data"
+          mkdir -p "$DATA_DIR"
+          for f in toc.bin entries.bin texts.bin content.ver; do
+            test -s "content/$f" || { echo "ERROR: content/$f is missing or empty"; exit 1; }
+            cp -v "content/$f" "$DATA_DIR/$f"
+          done
 
       # ------------------------------------------------------------
       # Compile firmware
@@ -442,41 +447,6 @@ jobs:
           echo "title=$TITLE" >> "$GITHUB_OUTPUT"
           echo "body_path=$NOTES" >> "$GITHUB_OUTPUT"
 
-      - name: Publish content to Verse-O-Clock-Content (on tag)
-        if: startsWith(github.ref, 'refs/tags/') && matrix.device.id == 'xiao_esp32c3_7p5'
-        uses: actions/checkout@v5
-        with:
-          repository: kingbutter/Verse-O-Clock-Content
-          ref: main
-          token: ${{ secrets.CONTENT_REPO_TOKEN }}
-          path: contentrepo
-
-      - name: Copy content into content repo + commit (on tag)
-        if: startsWith(github.ref, 'refs/tags/') && matrix.device.id == 'xiao_esp32c3_7p5'
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          # Publish to repo root for now (single device).
-          cp -v "dist/${{ matrix.device.id }}_toc.bin"     "contentrepo/toc.bin"
-          cp -v "dist/${{ matrix.device.id }}_entries.bin" "contentrepo/entries.bin"
-          cp -v "dist/${{ matrix.device.id }}_texts.bin"   "contentrepo/texts.bin"
-          cp -v "dist/${{ matrix.device.id }}_content_manifest.json" "contentrepo/manifest.json"
-
-          cd contentrepo
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          git add toc.bin entries.bin texts.bin manifest.json
-          if git diff --cached --quiet; then
-            echo "No content changes to publish."
-            exit 0
-          fi
-
-          git commit -m "Update Verse-O-Clock content for ${GITHUB_REF_NAME}"
-          git push
-
-
       - name: Publish GitHub Release (on tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
@@ -485,7 +455,7 @@ jobs:
           body_path: ${{ steps.release_meta.outputs.body_path }}
           # Publish only what devices and users consume. Everything else in dist/
           # (verse blobs, bootloader/partitions, devices.json) is build plumbing:
-          # verse content ships via the Verse-O-Clock-Content repo, and
+          # verse content is served to devices from this repo's content/ folder, and
           # _full_flash.bin already contains the bootloader + partition table.
           files: |
             dist/*_firmware.bin

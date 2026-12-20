@@ -1,0 +1,775 @@
+# Verse O' Clock - Comfort & Hope collection
+#
+# One verse per line:  Book Chapter:Verse      (King James Version)
+# Lines starting with "#" are notes; lines starting with "##" are section titles.
+# Add or remove lines here and the clock picks up the change within a day
+# (see README, "Changing the verses").
+#
+# When a verse's chapter:verse matches the clock (Philippians 4:13 at 4:13),
+# it is shown at that minute. Every other minute rotates through the whole list.
+# Where several verses share a clock time (John 3:16, Ephesians 3:16), the one
+# marked with a trailing * gets the morning and the next one gets the afternoon.
+#
+# How this list was chosen: every verse was read in full and kept only if it
+# stands on its own, fits the screen without being cut off, and speaks comfort,
+# strength, healing or hope. Left out on purpose: verses that end on judgment or
+# on enemies, verses that tie sickness to sin or obedience, and passages mostly
+# heard at funerals.
+
+## God is with you
+Deuteronomy 31:6
+Deuteronomy 31:8
+Joshua 1:5
+Joshua 1:9
+Isaiah 41:10
+Isaiah 41:13
+Isaiah 43:1
+Isaiah 43:2
+Isaiah 46:4
+Isaiah 49:15
+Isaiah 49:16
+Genesis 28:15
+Exodus 33:14
+Psalms 16:8
+Psalms 23:4
+Psalms 46:7
+Psalms 73:23
+Psalms 73:26
+Psalms 118:6
+Psalms 138:7
+Psalms 138:8
+Psalms 139:10
+Psalms 145:18
+Zephaniah 3:17
+Matthew 28:20
+Hebrews 13:5
+Romans 8:31
+Deuteronomy 33:27
+Psalms 54:4
+Isaiah 43:5
+Haggai 2:5
+
+## Strength for today
+Isaiah 40:29
+Isaiah 40:31
+Philippians 4:13
+2 Corinthians 12:9
+2 Corinthians 12:10
+Psalms 18:1
+Psalms 18:2
+Psalms 18:32
+Psalms 28:7
+Psalms 29:11
+Psalms 46:1
+Nehemiah 8:10
+Ephesians 3:16
+Ephesians 3:20
+Ephesians 6:10
+Psalms 27:1
+Psalms 27:14
+Psalms 31:24
+Psalms 138:3
+Isaiah 12:2
+Exodus 15:2
+1 Chronicles 16:11
+Psalms 119:28
+2 Timothy 1:7
+Deuteronomy 33:25
+Isaiah 26:4
+Psalms 59:16
+Psalms 59:17
+Psalms 118:14
+Colossians 1:11
+2 Samuel 22:33
+Zechariah 4:6
+1 Peter 5:10
+2 Thessalonians 3:3
+Psalms 84:5
+Psalms 84:7
+Isaiah 40:28
+Isaiah 41:6
+Psalms 71:16
+Psalms 18:29
+Psalms 22:19
+Psalms 37:39
+Psalms 68:19
+Isaiah 33:2
+Psalms 86:16
+Habakkuk 3:18
+
+## Peace for an anxious heart
+John 14:1
+John 14:27
+John 16:33
+Philippians 4:6 *
+Philippians 4:7
+Isaiah 26:3
+Psalms 4:8
+Psalms 46:10
+Psalms 94:19
+1 Peter 5:7
+Matthew 6:34
+Matthew 6:26
+Colossians 3:15
+2 Thessalonians 3:16
+Numbers 6:24
+Numbers 6:25
+Numbers 6:26 *
+Psalms 55:22
+Psalms 119:165
+Romans 15:13
+Isaiah 54:10
+Psalms 56:3
+Psalms 56:4
+Psalms 61:2
+Psalms 62:1
+Psalms 62:2
+Psalms 62:5
+Psalms 62:8
+Psalms 131:2
+Proverbs 3:24
+Isaiah 32:17
+Luke 12:32
+Mark 4:39
+Psalms 107:29
+Psalms 112:7
+Isaiah 35:4
+Psalms 3:5
+Psalms 42:8
+Isaiah 26:12
+Psalms 116:7
+Psalms 37:11
+
+## Healing
+Jeremiah 17:14
+Jeremiah 30:17
+Jeremiah 33:6
+Psalms 6:2
+Psalms 30:2
+Psalms 41:3
+Psalms 103:2
+Psalms 103:3
+Psalms 103:4
+Psalms 103:5
+Psalms 107:19
+Psalms 107:20
+Psalms 147:3
+Isaiah 53:5
+Isaiah 57:18
+Isaiah 58:8
+Malachi 4:2
+3 John 1:2
+James 5:15
+James 5:16
+Matthew 9:22
+Luke 8:48
+Matthew 8:17
+1 Peter 2:24
+Exodus 23:25
+Proverbs 17:22
+Psalms 118:17
+Luke 6:19
+Matthew 4:23
+Matthew 14:14
+Psalms 34:19
+Psalms 42:11
+Mark 9:23
+Jeremiah 33:3
+Isaiah 38:16
+Psalms 30:3
+Psalms 119:50
+Psalms 119:107
+Psalms 41:2
+Proverbs 16:24
+Isaiah 57:19
+Mark 10:52
+Luke 17:19
+Acts 10:38
+Psalms 146:8
+Matthew 8:7
+Mark 1:41
+Matthew 11:5
+Romans 8:11
+
+## Nothing is too hard for God
+Jeremiah 32:17
+Jeremiah 32:27
+Luke 1:37
+Matthew 19:26
+Luke 18:27
+Mark 10:27
+Job 42:2
+Psalms 77:14
+Isaiah 59:1
+Numbers 23:19
+Mark 11:24
+Psalms 147:5
+Isaiah 40:26
+Psalms 115:3
+Luke 1:45
+John 11:40
+Romans 4:21
+2 Corinthians 9:8
+Hebrews 7:25
+
+## Hope
+Jeremiah 29:11
+Romans 8:18
+Romans 8:28
+Romans 5:3
+Romans 5:5
+Romans 12:12
+Lamentations 3:21
+Lamentations 3:22
+Lamentations 3:23
+Lamentations 3:24
+Lamentations 3:25
+Lamentations 3:26
+Lamentations 3:31
+Psalms 30:5
+Psalms 33:20
+Psalms 33:22
+Psalms 39:7
+Psalms 71:5
+Psalms 71:14
+Psalms 130:5
+Psalms 147:11
+Isaiah 43:19
+Hebrews 6:19
+Hebrews 10:23
+Hebrews 11:1
+Proverbs 23:18
+Micah 7:7
+Micah 7:8
+2 Corinthians 4:8
+2 Corinthians 4:9
+2 Corinthians 4:16
+2 Corinthians 4:17
+2 Corinthians 4:18
+Psalms 27:13
+Philippians 1:6
+Revelation 21:4
+Revelation 21:5
+Psalms 126:5
+Psalms 126:6
+Isaiah 61:3
+Psalms 40:1
+Psalms 40:2
+Psalms 40:3
+Nahum 1:7
+Romans 8:37
+Romans 8:39
+Romans 8:25
+Psalms 31:15
+Psalms 119:114
+Psalms 119:81
+Psalms 146:5
+Zechariah 9:12
+1 Peter 1:3
+Psalms 16:9
+Isaiah 25:8
+Isaiah 25:9
+Job 19:25
+Psalms 71:20
+Joel 2:25
+Isaiah 30:18
+Romans 15:4
+
+## Fear not
+Psalms 34:4
+Psalms 91:5
+Luke 12:7
+Matthew 10:31
+Mark 5:36
+Luke 8:50
+Proverbs 3:26
+Hebrews 13:6
+Psalms 3:3 *
+Psalms 46:2
+1 Chronicles 28:20
+2 Chronicles 20:15
+2 Chronicles 20:17
+Exodus 14:13
+Exodus 14:14 *
+Deuteronomy 20:4
+Deuteronomy 3:22
+2 Chronicles 32:7
+2 Chronicles 32:8
+Isaiah 54:17
+Psalms 60:12
+1 Samuel 17:47
+Matthew 14:27
+John 6:20
+Deuteronomy 1:30
+Isaiah 44:2
+Genesis 15:1
+Genesis 26:24
+Judges 6:23
+Daniel 10:19
+Lamentations 3:57
+Psalms 27:3
+Psalms 56:11
+Psalms 23:1
+Jeremiah 1:8
+Proverbs 1:33
+Luke 2:10
+Acts 27:25
+Romans 8:15
+
+## Rest for the weary
+Matthew 11:28
+Matthew 11:29
+Matthew 11:30
+Psalms 23:2
+Psalms 23:3
+Psalms 23:5
+Psalms 23:6
+Isaiah 40:11
+Jeremiah 31:25
+Psalms 127:2
+Galatians 6:9
+Hebrews 4:9
+Hebrews 4:16 *
+Psalms 91:1
+Mark 6:31
+Isaiah 50:4
+Psalms 61:3
+Psalms 61:4
+Isaiah 32:18
+Isaiah 57:15
+Psalms 145:14
+Psalms 119:25
+Hebrews 12:12
+
+## Loved
+John 3:16 *
+Romans 5:8
+1 John 4:16
+1 John 4:19
+1 John 3:1
+1 John 4:9
+1 John 4:10
+Jeremiah 31:3
+Psalms 36:7
+Psalms 86:15
+Psalms 103:8
+Psalms 103:11
+Psalms 103:12
+Psalms 103:13
+Psalms 103:17
+Psalms 136:1
+Ephesians 3:19
+Psalms 63:3
+John 15:9
+John 15:13
+Psalms 100:5
+Psalms 145:8
+Psalms 145:9
+Deuteronomy 7:9
+Galatians 2:20
+Psalms 17:8
+Psalms 139:14
+Psalms 139:17
+Psalms 139:18
+Psalms 56:8
+Isaiah 43:4
+Romans 8:35
+Romans 8:32
+Psalms 13:5
+Psalms 31:7
+Psalms 52:8
+Psalms 89:1
+Psalms 117:2
+Song of Solomon 2:4
+John 16:27
+John 17:23
+Ephesians 5:2
+Jude 1:21
+Psalms 143:8
+Psalms 40:11
+Isaiah 63:9
+Psalms 139:1
+Psalms 139:3
+Psalms 139:5
+Matthew 10:30
+Isaiah 66:13
+Isaiah 64:8
+Romans 8:16
+1 John 3:20
+
+## Endurance
+James 1:2
+James 1:3
+James 1:4
+James 1:12
+Hebrews 12:1
+Hebrews 12:2
+1 Corinthians 15:58
+1 Corinthians 16:13
+Philippians 3:14
+Hebrews 10:35
+Hebrews 10:36
+1 Peter 1:6
+1 Peter 1:7
+James 5:11
+2 Corinthians 1:3
+2 Corinthians 1:4
+2 Thessalonians 2:16
+2 Thessalonians 2:17
+Romans 8:26
+Job 23:10
+Psalms 37:23
+Psalms 37:24
+Philippians 4:19 *
+Psalms 34:17
+Psalms 34:18
+Philippians 3:13
+Hebrews 6:15
+Psalms 66:12
+Psalms 119:92
+2 Corinthians 4:1
+2 Corinthians 6:10
+2 Timothy 2:3
+1 Timothy 6:12
+Revelation 3:8
+Psalms 37:5
+1 Peter 4:13
+Psalms 129:2
+Proverbs 24:16
+Isaiah 48:10
+Romans 12:21
+1 John 5:4
+1 John 4:4
+John 1:5
+Psalms 18:28
+Psalms 112:4
+Isaiah 42:16
+Isaiah 60:1
+Isaiah 60:20
+Proverbs 17:17
+Galatians 6:2
+
+## God hears you
+Psalms 34:6
+Psalms 34:15
+Psalms 18:6
+Psalms 50:15
+Psalms 55:16
+Psalms 55:17
+Psalms 86:5
+Psalms 86:7
+Psalms 91:15
+Psalms 116:1
+Psalms 116:2
+Psalms 120:1
+Psalms 145:19
+Jeremiah 29:12
+Jeremiah 29:13
+Matthew 7:7 *
+Matthew 7:8 *
+John 14:14
+John 15:7
+John 16:24
+1 John 5:14
+1 John 5:15
+Isaiah 65:24
+Psalms 6:9
+Psalms 66:19
+Psalms 66:20
+Psalms 102:17
+Matthew 18:20
+Matthew 21:22
+Psalms 5:3 *
+Psalms 61:1
+Lamentations 3:55
+Lamentations 3:56
+Jonah 2:2
+Psalms 17:6
+Psalms 130:1
+Psalms 130:2
+Isaiah 30:19
+Psalms 3:4
+Psalms 4:3
+Psalms 10:17
+Psalms 22:24
+Psalms 28:6
+Psalms 31:22
+Psalms 40:17
+Psalms 65:2
+Psalms 69:33
+Psalms 77:1
+Psalms 118:5
+Psalms 141:1
+Psalms 38:15
+Psalms 57:2
+Psalms 143:1
+Psalms 86:6
+Psalms 4:1
+Psalms 54:2
+Psalms 121:1
+Psalms 121:2
+
+## Trust
+Proverbs 3:5 *
+Proverbs 3:6 *
+Psalms 9:9
+Psalms 9:10
+Psalms 20:7
+Psalms 37:3
+Psalms 37:4
+Psalms 91:2
+Psalms 118:8
+Psalms 125:1
+Jeremiah 17:7
+Jeremiah 17:8
+Psalms 18:30
+Psalms 32:8
+Psalms 84:11
+Psalms 84:12
+Proverbs 16:3
+Proverbs 18:10
+Psalms 31:14
+Psalms 40:4
+Isaiah 50:10
+Psalms 115:11
+Psalms 5:11
+Psalms 16:1
+Isaiah 55:8
+Isaiah 55:9
+Psalms 119:105
+Psalms 119:76
+2 Corinthians 5:7
+Psalms 46:5
+Psalms 25:4
+Psalms 25:5
+Psalms 31:3
+Psalms 73:24
+Psalms 143:10
+Proverbs 16:9
+Proverbs 19:21
+Proverbs 29:25
+Isaiah 30:21
+Isaiah 48:17
+Isaiah 58:11
+John 10:27
+John 10:28
+John 10:29
+Psalms 22:4
+Psalms 22:5
+Psalms 31:1
+Psalms 33:21
+Psalms 34:8
+Psalms 34:22
+Psalms 36:5
+Psalms 71:1
+Psalms 141:8
+Isaiah 25:4
+Daniel 3:17
+Daniel 6:23
+Romans 10:11
+Psalms 56:9
+Psalms 20:1
+Psalms 20:4
+1 Thessalonians 5:24
+1 Corinthians 1:9
+2 Timothy 2:13
+2 Timothy 1:12
+Psalms 119:90
+Joshua 21:45
+1 Kings 8:56
+Psalms 89:8
+Psalms 33:4
+Psalms 145:13
+Hebrews 13:8
+Malachi 3:6
+James 1:17
+
+## Shelter and refuge
+Psalms 91:4
+Psalms 91:10
+Psalms 91:11
+Psalms 91:14
+Psalms 91:16
+Psalms 32:7
+Psalms 57:1
+Psalms 62:7
+Psalms 121:3
+Psalms 121:5
+Psalms 121:7
+Psalms 121:8
+Psalms 5:12
+Psalms 34:7
+Psalms 125:2
+Psalms 71:3
+Psalms 27:5
+2 Samuel 22:3
+Psalms 31:2
+Psalms 31:20
+Psalms 59:9
+Psalms 63:7
+Psalms 94:22
+Psalms 119:117
+Psalms 140:7
+Psalms 142:5
+Psalms 16:5
+Psalms 18:35
+Psalms 28:8
+Psalms 28:9
+Psalms 90:1
+Psalms 97:10
+Psalms 116:6
+Proverbs 14:26
+Proverbs 30:5
+Isaiah 26:20
+Isaiah 32:2
+Isaiah 41:17
+Isaiah 52:12
+Joel 3:16
+Zechariah 2:5
+Psalms 3:8
+Psalms 37:40
+
+## Joy and thanks
+Psalms 118:24
+Psalms 30:11
+Psalms 30:12
+Psalms 16:11
+Psalms 34:1
+Psalms 103:1
+Psalms 126:3
+Philippians 4:4 *
+1 Thessalonians 5:16
+1 Thessalonians 5:17
+1 Thessalonians 5:18
+John 16:22
+Isaiah 55:12
+Psalms 13:6
+John 15:11
+Psalms 4:7
+Psalms 19:14
+Psalms 40:5
+Psalms 51:12
+Psalms 63:4
+Psalms 89:15
+Psalms 90:14
+Psalms 100:2
+Psalms 100:4
+Psalms 104:33
+Psalms 104:34
+Psalms 107:8
+Psalms 118:28
+Psalms 119:111
+Psalms 146:2
+Isaiah 12:3
+Isaiah 35:10
+Jeremiah 15:16
+Jeremiah 31:13
+Romans 14:17
+1 Peter 1:8
+Psalms 97:11
+Psalms 43:4
+Psalms 35:9
+Psalms 149:4
+Acts 2:28
+
+## Words to hold on to
+Psalms 51:10
+Ecclesiastes 3:1
+Ecclesiastes 3:11
+Isaiah 9:6
+Matthew 5:4 *
+Matthew 5:8
+Matthew 5:14
+Matthew 5:16
+Matthew 6:33
+John 8:12
+John 10:10
+John 13:34
+John 14:6
+John 15:5
+John 6:35
+John 6:37
+Romans 8:1
+1 Corinthians 13:4
+1 Corinthians 13:7
+1 Corinthians 13:13
+1 Corinthians 2:9
+2 Corinthians 5:17
+Galatians 5:22
+Ephesians 2:8
+Ephesians 2:10
+James 1:5
+Revelation 3:20 *
+Isaiah 61:1
+Psalms 37:25
+Psalms 92:12
+Psalms 71:9
+Psalms 71:18
+Psalms 90:17
+Psalms 139:16
+Psalms 139:23
+Psalms 73:25
+Psalms 73:28
+Psalms 84:10
+Psalms 27:4
+Psalms 119:18
+Psalms 119:89
+Psalms 119:103
+Psalms 119:130
+Psalms 119:160
+Isaiah 40:8
+Matthew 24:35
+Matthew 4:4
+Ruth 1:16
+Psalms 8:4
+Psalms 19:1
+Psalms 42:1
+Psalms 46:4
+Psalms 65:11
+Psalms 85:10
+Proverbs 31:25
+Ezekiel 36:26
+Zephaniah 3:20
+Mark 10:14
+Luke 1:78
+Luke 1:79
+Luke 4:18
+Luke 6:21
+Luke 19:10
+John 1:14
+John 1:16
+John 4:14
+John 7:38
+John 8:36
+John 12:46
+John 20:29
+Acts 17:28
+Romans 8:34
+Romans 11:33
+Romans 11:36
+2 Corinthians 3:17
+Ephesians 1:3
+Ephesians 2:14
+Philippians 2:13
+Philippians 4:5
+Colossians 1:17
+Colossians 2:10
+Colossians 3:2
+2 Thessalonians 3:5
+Hebrews 4:15
+Hebrews 11:6
+James 4:10
+1 Peter 1:5
+1 Peter 2:9
+1 Peter 5:6
+2 Peter 1:3
+1 John 1:5
+1 John 1:7
+1 John 2:25
+1 John 3:2
+1 John 5:11
+Jude 1:24
+Jude 1:25
+Revelation 7:17
+Revelation 21:3
+Revelation 22:5
