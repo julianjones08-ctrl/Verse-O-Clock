@@ -21,3 +21,7 @@ devices/*/build/
 
 # KJV book files downloaded by helpers/build_curated.py
 .kjv-cache/
+
+# Local tooling and downloaded firmware
+.venv/
+/dist/
