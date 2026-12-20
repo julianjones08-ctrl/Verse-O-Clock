@@ -22,6 +22,8 @@
  * - GET  /ipgeo  : server-side IP geolocation proxy (avoids browser CORS)
  * - GET  /content_check  : compare the verse set with the published one now
  * - GET  /content_status : which verse set is loaded, and the last check result
+ * - Daily verse mode (one verse a day, asleep in between) is in voc_daily.ino,
+ *   with its own endpoints.
  *
  * Notes for contributors
  * - Keep RAM usage low: prefer streaming/chunked responses (sendChunk()).
@@ -49,6 +51,7 @@ static const char* BUILD_MARKER = "OTA_LOGS_V3_2025-12-20";
 #include <WiFiClientSecure.h>
 #include <WiFiManager.h>
 #include "mbedtls/sha256.h"
+#include <esp_sntp.h>
 
 // Display
 #include <Adafruit_GFX.h>
@@ -102,9 +105,6 @@ extern "C" {
 #define CONTENT_GH_REPO  "Verse-O-Clock"
 #define CONTENT_GH_BRANCH "main"
 #define CONTENT_BASE_URL "https://raw.githubusercontent.com/" CONTENT_GH_OWNER "/" CONTENT_GH_REPO "/" CONTENT_GH_BRANCH "/content"
-#define CONTENT_TOC_URL     String(CONTENT_BASE_URL) + "/toc.bin"
-#define CONTENT_ENTRIES_URL String(CONTENT_BASE_URL) + "/entries.bin"
-#define CONTENT_TEXTS_URL   String(CONTENT_BASE_URL) + "/texts.bin"
 #define CONTENT_MANIFEST_URL String(CONTENT_BASE_URL) + "/manifest.json"
 
 // How often a running clock looks for a changed verse list, and how soon it
@@ -244,6 +244,7 @@ static bool   gContentCheckRequested = false;  // set by the settings page
 static String gContentVer = "";                // version of the verse set on the device
 static String gContentMsg = "Not checked yet";
 bool didFirstFullRefresh = false;
+static uint32_t gLastDrawMs = 0;   // how long the panel took over the last screen update
 int lastRenderedMinute = -1;
 
 uint32_t lastWeatherFetchMs = 0;
@@ -275,6 +276,16 @@ static void drawQRCode(int x, int y, int scale, const char* text);
 static void showSetupScreen();
 static void showPowerReadyScreen();
 static bool mountFS();
+
+// Daily verse mode (voc_daily.ino, included near the end of this file).
+#ifndef VOC_DAILY_SUPPORTED
+  #define VOC_DAILY_SUPPORTED 0   // a device sketch sets 1 once its deep sleep has been tested
+#endif
+static void dailySntpCallback(struct timeval* tv);
+static void dailyMarkClockSet(bool fromNtp);
+static void dailyTouch();
+static void dailySendSettings();
+static void dailySaveSettings();
 
 // -----------------------
 // Verse content download (toc/entries/texts) into LittleFS
@@ -479,9 +490,12 @@ static bool syncVerseContent(bool& touched) {
   // index the other two hang off, so in the swap it is removed first and put
   // back last: an update interrupted at any point leaves "no verses" (and is
   // retried), never a mix of old and new files.
-  static const char* const NAMES[3]  = {"toc.bin", "entries.bin", "texts.bin"};
-  static const char* const LIVE[3]   = {"/toc.bin", "/entries.bin", "/texts.bin"};
-  static const char* const STAGED[3] = {"/toc.new", "/entries.new", "/texts.new"};
+  //
+  // daily.bin (the day-by-day order for Daily verse mode) is the optional
+  // fourth file: fetched when the manifest lists it.
+  static const char* const NAMES[4]  = {"toc.bin", "entries.bin", "texts.bin", "daily.bin"};
+  static const char* const LIVE[4]   = {"/toc.bin", "/entries.bin", "/texts.bin", "/daily.bin"};
+  static const char* const STAGED[4] = {"/toc.new", "/entries.new", "/texts.new", "/daily.new"};
 
   touched = false;
   bool have = haveVerseFiles();
@@ -497,10 +511,11 @@ static bool syncVerseContent(bool& touched) {
   }
 
   String remoteVer = manifestString(manifest, 0, "\"version\"");
-  long   size[3];
-  String sha[3];
+  long   size[4];
+  String sha[4];
+  const int nFiles = (manifest.indexOf("\"daily.bin\"") >= 0) ? 4 : 3;
   bool manifestOk = remoteVer.length() > 0;
-  for (int i = 0; i < 3 && manifestOk; i++) {
+  for (int i = 0; i < nFiles && manifestOk; i++) {
     int at = manifest.indexOf(String("\"") + NAMES[i] + "\"");
     if (at < 0) { manifestOk = false; break; }
     size[i] = manifestNumber(manifest, at, "\"size\"");
@@ -514,19 +529,17 @@ static bool syncVerseContent(bool& touched) {
     return have;
   }
 
-  if (have && localVer == remoteVer) {
+  if (have && localVer == remoteVer && (nFiles == 3 || LittleFS.exists(LIVE[3]))) {
     gContentMsg = "Up to date";
     return true;
   }
 
   Serial.printf("[content] updating verses: have='%s' want='%s'\n", localVer.c_str(), remoteVer.c_str());
 
-  String urls[3] = { CONTENT_TOC_URL, CONTENT_ENTRIES_URL, CONTENT_TEXTS_URL };
-
-  for (int i = 0; i < 3; i++) removeIfExists(STAGED[i]);
+  for (int i = 0; i < 4; i++) removeIfExists(STAGED[i]);
 
   bool staged = true;
-  for (int i = 0; i < 3 && staged; i++) {
+  for (int i = 0; i < nFiles && staged; i++) {
     bool anyLive = LittleFS.exists(LIVE[0]) || LittleFS.exists(LIVE[1]) || LittleFS.exists(LIVE[2]);
     if (anyLive && fsFreeBytes() < (size_t)size[i] + 8192) {
       // No room for the new set beside the old one. This is the one-time move
@@ -536,11 +549,11 @@ static bool syncVerseContent(bool& touched) {
       closeVerseFiles();
       touched = true;
       removeIfExists("/content.ver");
-      for (int j = 0; j < 3; j++) removeIfExists(LIVE[j]);
+      for (int j = 0; j < 4; j++) removeIfExists(LIVE[j]);
     }
 
     String got;
-    if (!httpDownloadToLittleFS(urls[i], STAGED[i])) {
+    if (!httpDownloadToLittleFS(String(CONTENT_BASE_URL) + "/" + NAMES[i], STAGED[i])) {
       staged = false;
     } else if (!fileSha256Hex(STAGED[i], got) || !got.equalsIgnoreCase(sha[i])) {
       Serial.printf("[content] %s failed its checksum\n", NAMES[i]);
@@ -549,7 +562,7 @@ static bool syncVerseContent(bool& touched) {
   }
 
   if (!staged) {
-    for (int i = 0; i < 3; i++) removeIfExists(STAGED[i]);
+    for (int i = 0; i < 4; i++) removeIfExists(STAGED[i]);
     gContentMsg = "Verse download failed; will try again";
     return haveVerseFiles();
   }
@@ -560,14 +573,15 @@ static bool syncVerseContent(bool& touched) {
   removeIfExists("/toc.bin");
 
   bool ok = true;
-  for (int i = 2; i >= 0 && ok; i--) {   // texts, entries, then toc last
+  removeIfExists(LIVE[3]);               // an old day order must not outlive its texts
+  for (int i = nFiles - 1; i >= 0 && ok; i--) {   // daily, texts, entries, then toc last
     removeIfExists(LIVE[i]);
     ok = LittleFS.rename(STAGED[i], LIVE[i]);
   }
   if (!ok) {
     Serial.println("[content] could not put the new verse files in place");
     removeIfExists("/toc.bin");
-    for (int i = 0; i < 3; i++) removeIfExists(STAGED[i]);
+    for (int i = 0; i < 4; i++) removeIfExists(STAGED[i]);
     gContentVer = "";
     gContentMsg = "Verse update failed; will try again";
     return false;
@@ -1144,6 +1158,28 @@ static String ianaToPosixTZ(const String& ianaIn) {
   return "UTC0";
 }
 
+// The first DNS lookup after the network comes up must happen before SNTP is
+// started. On that lookup arduino-esp32 3.3 clears lwIP's DNS cache from the
+// calling task; if SNTP has a query waiting, its callback then runs outside
+// lwIP's thread and lwIP asserts ("Required to lock TCPIP core functionality"),
+// which resets the chip. So applyTimezone() holds SNTP back until dnsPrime()
+// has made that first lookup.
+static bool gDnsPrimed = false;
+static bool gSntpDeferred = false;
+
+static void applyTimezone(const String& ianaTzIn, bool enableSntp);
+
+static void dnsPrime() {
+  if (gDnsPrimed || WiFi.status() != WL_CONNECTED) return;
+  IPAddress ip;
+  WiFi.hostByName("raw.githubusercontent.com", ip);
+  gDnsPrimed = true;
+  if (gSntpDeferred) {
+    gSntpDeferred = false;
+    applyTimezone(getPrefsTz(), true);
+  }
+}
+
 static void applyTimezone(const String& ianaTzIn, bool enableSntp) {
   // Apply the selected timezone by setting TZ and calling tzset().
   String iana = normalizeIanaTz(ianaTzIn);
@@ -1152,7 +1188,14 @@ static void applyTimezone(const String& ianaTzIn, bool enableSntp) {
   setenv("TZ", posix.c_str(), 1);
   tzset();
 
+  if (enableSntp && !gDnsPrimed) {
+    // Not yet: see dnsPrime(). It starts SNTP once the first lookup is done.
+    gSntpDeferred = true;
+    enableSntp = false;
+  }
   if (enableSntp) {
+    // Daily verse mode needs to know when the clock has really been set.
+    sntp_set_time_sync_notification_cb(dailySntpCallback);
     // Most reliable on ESP32 for local time/DST behavior
     configTzTime(posix.c_str(), "pool.ntp.org", "time.nist.gov");
   }
@@ -1253,6 +1296,7 @@ static void handleRoot() {
   bool offline = getPrefsOffline();
   uint64_t mepoch = getPrefsManualEpoch();
   String manualDT = fmtDatetimeLocal(mepoch);
+  dailyTouch();
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   server.send(200, "text/html", "");
 
@@ -1435,6 +1479,9 @@ static void handleRoot() {
   sendYS(String("<p><b>Device IP:</b> ") + WiFi.localIP().toString() + "</p>");
   sendY(F("<form method='POST' action='/save'>"));
 
+  // Daily verse / Clock mode (devices that support sleeping)
+  dailySendSettings();
+
   // TZ selector
   sendY(F("<label>Timezone:</label>"
           "<div class='row'>"
@@ -1557,7 +1604,7 @@ static void handleRoot() {
   // instead of waiting for the daily check.
   sendY(F("<h2>Verses</h2><div class='card'>"));
   sendY(F("<b>Comfort &amp; Hope collection</b><div class='hint'>Verses of comfort, strength, healing and hope (KJV). "
-          "The clock checks for changes to the list once a day. Not available in Offline mode.</div>"));
+          "The clock checks for changes to the list once a day (in Daily verse mode, at each Wi-Fi check-in). Not available in Offline mode.</div>"));
   sendY(F("<div style='margin-top:10px;'>"));
   sendYS(String("<span id='vVer' class='pill'>Verse set: ") + (gContentVer.length() ? gContentVer : String("none yet")) + "</span>");
   sendY(F("</div>"));
@@ -1678,6 +1725,7 @@ static void handleSave() {
       tv.tv_sec = epochLocal;
       tv.tv_usec = 0;
       settimeofday(&tv, nullptr);
+      dailyMarkClockSet(false);   // set by hand: Daily verse mode may show the date
     }
   }
 
@@ -1705,6 +1753,7 @@ static void handleSave() {
     prefs.putFloat("lon", lon);
   }
   prefs.end();
+  dailySaveSettings();
 
   // Now apply TZ again, optionally enabling NTP if NOT offline
   applyTimezone(tz, !offline);
@@ -1831,6 +1880,7 @@ static void renderHomeScreen(const tm& t, const String& verseText, uint16_t book
     return lineCount;
   };
 
+  uint32_t drawStart = millis();
   display.firstPage();
   do {
     display.fillScreen(GxEPD_WHITE);
@@ -1966,6 +2016,7 @@ if (!glance && WiFi.status() == WL_CONNECTED) {
 }
 
   } while (display.nextPage());
+  gLastDrawMs = millis() - drawStart;
 
   if (!didFirstFullRefresh) didFirstFullRefresh = true;
 }
@@ -2121,6 +2172,7 @@ static void handleOtaCheck() {
 #else
 
   gOtaCheckHits++;
+  dailyTouch();
   Serial.printf("[ota] handleOtaCheck hit #%lu at %lu ms (build=%s)\n", (unsigned long)gOtaCheckHits, (unsigned long)millis(), BUILD_MARKER);
   Serial.println("[ota] /ota_check hit");
   String latest, url, err;
@@ -2154,6 +2206,7 @@ static void handleOtaApply() {
 #else
 
   gOtaApplyHits++;
+  dailyTouch();
   Serial.printf("[ota] handleOtaApply hit #%lu at %lu ms (build=%s)\n", (unsigned long)gOtaApplyHits, (unsigned long)millis(), BUILD_MARKER);
   Serial.println("[ota] /ota_apply hit");
   if (WiFi.status() != WL_CONNECTED) {
@@ -2495,6 +2548,7 @@ static void persistWiFiManagerCustomParamsIfNeeded() {
       tv.tv_sec = epochLocal;
       tv.tv_usec = 0;
       settimeofday(&tv, nullptr);
+      dailyMarkClockSet(false);   // set by hand: Daily verse mode may show the date
     }
   }
 
@@ -2594,6 +2648,7 @@ static void handleContentCheck() {
     return;
   }
   gContentCheckRequested = true;
+  dailyTouch();
   server.send(200, "application/json", "{\"ok\":true}");
 }
 
@@ -2606,9 +2661,24 @@ static void handleContentStatus() {
   server.send(200, "application/json", json);
 }
 
+#include "voc_daily.ino"
+
 void voc::setup() {
   Serial.begin(115200);
-  
+
+  // Display pins may still be parked from deep sleep: free them before
+  // anything touches the panel.
+  int panelSlept = vocDevicePostWake();
+
+  if (kDailySupported && dailyModeOn()) {
+    dailyCrashGuard();   // on battery, a crash loop must not run the cell flat
+    // Daily verse mode: a timer wake draws the day's verse and goes straight
+    // back to sleep, without Wi-Fi or the web server. This call does not return.
+    bool brown = dailyBootIsBrownout();
+    if (brown || esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) dailyQuietWake(panelSlept, brown);
+  }
+  dailyAwakeBegin();
+
   Serial.printf("[ota] build=%s\n", BUILD_MARKER);
 delay(100);
 
@@ -2651,6 +2721,7 @@ void voc::loop() {
   static bool serverStarted = false;
 
   if (WiFi.status() != WL_CONNECTED) {
+    dailyNoWifiTick();   // Daily verse mode: don't wait here until the battery is flat
     if (!setupScreenDrawn) {
       showSetupScreen();
       setupScreenDrawn = true;
@@ -2659,6 +2730,7 @@ void voc::loop() {
   }
 
   setupScreenDrawn = false;
+  dnsPrime();   // first lookup, then SNTP (see dnsPrime)
 
   if (!serverStarted) {
     server.on("/", HTTP_GET, handleRoot);
@@ -2683,6 +2755,7 @@ void voc::loop() {
 #endif
     server.on("/content_check", HTTP_GET, handleContentCheck);
     server.on("/content_status", HTTP_GET, handleContentStatus);
+    dailyRegisterHandlers();
     server.begin();
     Serial.println("[STA] Config server started on port 80");
 
@@ -2721,6 +2794,9 @@ if (fsMounted && getPrefsOffline()) {
       gContentCheckRequested = false;
     }
   }
+
+  // Daily verse mode draws its own screen and decides when to sleep.
+  if (dailyLoopTick()) return;
 
   // Weather refresh every 30 min (online only)
   if (!getPrefsOffline() && WiFi.isConnected()) {

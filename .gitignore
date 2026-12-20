@@ -25,3 +25,6 @@ devices/*/build/
 # Local tooling and downloaded firmware
 .venv/
 /dist/
+
+# local build toolchain (arduino-cli + ESP32 core), see helpers/build_local.sh
+.tools/

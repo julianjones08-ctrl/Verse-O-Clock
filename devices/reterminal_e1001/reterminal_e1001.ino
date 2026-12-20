@@ -41,6 +41,10 @@ void vocDeviceBegin() {
   g_display.setRotation(0);
 }
 
+// Deep sleep hooks: Daily verse mode has not been tested on this device.
+void vocDevicePreSleep() {}
+int  vocDevicePostWake() { return -1; }
+
 #define VOC_DISPLAY g_display
 #include "../../common/voc_shared.ino"
 #undef VOC_DISPLAY
